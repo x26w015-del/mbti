@@ -1,0 +1,111 @@
+/*
+ * このファイルは何か：特別な演出。進化のスロット、死んだときに飛び散るかけら、連打で分裂するぷに。
+ */
+
+/* 死んだとき・進化したときに飛び散るかけら */
+.pt {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 7;
+  box-shadow:
+    inset 2px 3px 3px rgba(255, 255, 255, 0.7),
+    inset -2px -3px 4px rgba(0, 0, 0, 0.18);
+  animation: pt 1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+}
+/* アニメーション：かけらが飛び散る */
+@keyframes pt {
+  to {
+    transform: translate(var(--burst-x), var(--burst-y)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* 進化のスロット演出（4つのリールが1文字ずつ止まる） */
+.slot {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  background: rgba(26, 16, 51, 0.62);
+}
+.slot p {
+  margin: 0;
+  color: #fff;
+  font: clamp(15px, 5vw, 20px) var(--font-pixel);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+.reels {
+  display: flex;
+  gap: 8px;
+}
+.reel {
+  width: min(17vw, 70px);
+  aspect-ratio: 0.72;
+  border-radius: 18px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font: clamp(32px, 12vw, 52px) / 1 var(--font-pixel);
+  color: #2b50ff;
+  overflow: hidden;
+  box-shadow:
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 3px 4px 6px #fff,
+    inset -3px -5px 8px rgba(0, 0, 0, 0.15);
+}
+.reel.spin span {
+  animation: rblur 0.08s linear infinite;
+}
+.reel.stop {
+  background: #ffe94a;
+  color: #ff4d8d;
+  animation: rpop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* アニメーション：回っているリールのぶれ */
+@keyframes rblur {
+  50% {
+    transform: translateY(-30%);
+    opacity: 0.5;
+  }
+}
+/* アニメーション：止まったリールがポンと出る */
+@keyframes rpop {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+/* 30回連打で分裂したように見えるぷにのコピー */
+.clone {
+  position: absolute;
+  bottom: 7%;
+  left: 27%;
+  width: 46%;
+  z-index: 2;
+  animation: clone 2.6s ease-in-out forwards;
+  opacity: 0.9;
+  pointer-events: none;
+}
+/* アニメーション：分裂したコピーが左右に出て戻る */
+@keyframes clone {
+  0% {
+    transform: translateX(0) scale(0.2);
+  }
+  20% {
+    transform: translateX(var(--clone-offset)) scale(0.85);
+  }
+  80% {
+    transform: translateX(var(--clone-offset)) scale(0.85);
+  }
+  100% {
+    transform: translateX(0) scale(0.2);
+    opacity: 0;
+  }
+}

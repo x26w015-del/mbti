@@ -1,0 +1,153 @@
+/*
+ * このファイルは何か：ゲーム機の下半分にある操作ボタン（丸いお世話ボタン4つと、青い遊びボタン3つ）。
+ */
+
+/* 操作ボタン全体 */
+.ctrl {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* 丸いお世話ボタン。まわりの輪が残り時間のゲージ */
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--shell-text);
+}
+.ring .knob {
+  width: clamp(52px, 15vw, 64px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--knob-face);
+  color: var(--knob-icon);
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.07s,
+    box-shadow 0.07s;
+  position: relative;
+  box-shadow:
+    0 8px 14px rgba(80, 10, 40, 0.3),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.95),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.14);
+}
+.ring:active .knob {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: var(--clay-pressed);
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+}
+.ring .trk {
+  fill: none;
+  stroke-width: 6;
+  stroke: rgba(0, 0, 0, 0.08);
+}
+.ring .val {
+  fill: none;
+  stroke: #2b50ff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition:
+    stroke-dasharray 0.4s,
+    stroke 0.3s;
+}
+.ring.warn .val {
+  stroke: #ffa600;
+}
+.ring.dz .val {
+  stroke: var(--danger);
+}
+
+/* 残り3時間を切ったボタンは赤く脈打つ */
+.ring.dz .knob {
+  animation: dzc 0.6s ease-in-out infinite alternate;
+}
+.ring .rl {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ring .rt {
+  font: 11px var(--font-pixel);
+  opacity: 0.9;
+}
+
+/* 青い遊びボタン（おでかけ・しゅみ・おしゃべり） */
+.pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pill {
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  font-weight: 800;
+  font-size: 15px;
+  position: relative;
+  transition:
+    transform 0.07s,
+    box-shadow 0.07s;
+  box-shadow:
+    0 8px 14px rgba(20, 20, 90, 0.28),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.4),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.2);
+}
+.pill:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+
+/* 話しかけられているときの「!」バッジ */
+.pill.badge:after {
+  content: "!";
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font: 14px/22px var(--font-pixel);
+  animation: blink 0.6s steps(2) infinite;
+}
+@media (max-height: 690px) {
+  .ring .rl {
+    display: none;
+  }
+  .pill {
+    min-height: 42px;
+  }
+  .ctrl {
+    gap: 8px;
+  }
+
+  /* 本体の上の飾り（スピーカー穴・刻印・危険ランプ） */
+  .dtop {
+    height: 16px;
+  }
+}
+/* アニメーション：危ないボタンの赤い脈 */
+@keyframes dzc {
+  to {
+    box-shadow:
+      0 8px 14px rgba(80, 10, 40, 0.3),
+      inset 4px 5px 8px rgba(255, 255, 255, 0.95),
+      inset -4px -6px 10px rgba(0, 0, 0, 0.14),
+      0 0 0 5px rgba(255, 45, 45, 0.5);
+  }
+}

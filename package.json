@@ -1,0 +1,17 @@
+{
+  "name": "mbti",
+  "version": "1.0.0",
+  "description": "7日で人格確定。放置したら即死するMBTI育成ゲーム",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "format": "prettier --write src tools README.md",
+    "check": "prettier --check src tools"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "prettier": "^3.4.2"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,123 @@
+/*
+ * このファイルは何か：画面上部のヘッダー（ロゴ・図鑑・音・設定ボタン）と、アプリ全体の枠（#app）の見た目。
+ */
+
+/* アプリ全体の縦並び。iPhoneのノッチやホームバーの分だけ内側に余白をとる */
+#app {
+  height: 100dvh;
+  max-width: 470px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 4px) max(12px, env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + 10px) max(12px, env(safe-area-inset-left));
+}
+
+/* ヘッダー（ロゴと右側のアイコン） */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 52px;
+  flex: none;
+}
+
+/* タイトルロゴ。7回連続タップで開発者モードになる */
+.logo {
+  font-family: var(--font-pixel);
+  font-size: clamp(20px, 5.6vw, 26px);
+  line-height: 1;
+  margin: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.logo b {
+  font-weight: 400;
+  color: light-dark(#2b50ff, #8ea6ff);
+  display: inline-block;
+  min-width: 4ch;
+}
+
+/* 右上のアイコンボタンたち */
+.ic {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.ic button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  border-radius: 50%;
+}
+.ic button:active {
+  transform: scale(0.9);
+  box-shadow: var(--clay-sunken);
+}
+.ic svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* 開発者モードのときだけ出るDEVボタン */
+.ic .dev {
+  width: auto;
+  padding: 0 10px;
+  font: 13px var(--font-pixel);
+  background: var(--text);
+  color: var(--page-bg);
+  border-radius: 21px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* hidden属性のついたボタンは隠す（display:grid に負けないように） */
+.ic button[hidden] {
+  display: none;
+}
+
+/* 音のオン・オフボタン（青＝音あり、グレー＝消音中） */
+.ic .snd {
+  white-space: nowrap;
+  flex: none;
+  width: auto;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  gap: 4px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  background: #2b50ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow:
+    0 5px 10px rgba(20, 20, 90, 0.25),
+    inset 2px 3px 5px rgba(255, 255, 255, 0.4),
+    inset -2px -4px 6px rgba(0, 0, 0, 0.2);
+}
+.ic .snd svg {
+  width: 20px;
+  height: 20px;
+}
+.ic .snd.off {
+  background: light-dark(#e4dff0, #3a2d5c);
+  color: light-dark(#8a809e, #b8aed4);
+  box-shadow:
+    inset 3px 4px 8px rgba(42, 20, 56, 0.22),
+    inset -2px -2px 6px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06));
+}
+.ic .snd.off svg {
+  color: #ff2d55;
+}
+@media (max-width: 380px) {
+  .ic .snd span {
+    display: none;
+  }
+  .ic .snd {
+    padding: 0 8px;
+  }
+}

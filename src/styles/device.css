@@ -1,0 +1,506 @@
+/*
+ * このファイルは何か：中央の育成ゲーム機。着せ替えシェル、液晶、部屋の絵、ぷに、吹き出しの見た目と動き。
+ */
+
+/* 着せ替えシェルの色。#app の data-skin 属性で切りかわる */
+[data-skin] {
+  --shell: #ff4d8d;
+  --shell-shadow: #c92a68;
+  --shell-highlight: #ff92bb;
+  --shell-text: #fff;
+  --knob-face: #fff;
+  --knob-icon: #1a1033;
+  --pill-bg: #2b50ff;
+  --pill-text: #fff;
+}
+[data-skin="skeleton"] {
+  --shell: rgba(140, 92, 230, 0.62);
+  --shell-shadow: rgba(88, 48, 170, 0.85);
+  --shell-highlight: rgba(220, 200, 255, 0.7);
+  --pill-bg: #ffe94a;
+  --pill-text: #1a1033;
+}
+[data-skin="gal"] {
+  --shell: linear-gradient(135deg, #f6f7fb 0%, #b9bfcc 30%, #f2f3f7 52%, #9aa1b2 78%, #e9ebf1 100%);
+  --shell-shadow: #7d8394;
+  --shell-highlight: #fff;
+  --shell-text: #3a3550;
+  --pill-bg: #ff5fb0;
+  --pill-text: #fff;
+}
+[data-skin="neon"] {
+  --shell: #0c0b18;
+  --shell-shadow: #000;
+  --shell-highlight: #1f1c38;
+  --shell-text: #5ff6ff;
+  --knob-face: #151329;
+  --knob-icon: #5ff6ff;
+  --pill-bg: #ff2fd0;
+  --pill-text: #fff;
+}
+[data-skin="gold"] {
+  --shell: linear-gradient(140deg, #ffe58a, #d9a514 40%, #fff1b0 60%, #b8860b);
+  --shell-shadow: #8a6408;
+  --shell-highlight: #fff6cc;
+  --shell-text: #4a3300;
+  --pill-bg: #1a1033;
+  --pill-text: #ffe58a;
+}
+
+/* ゲーム機の本体（シェル） */
+.device {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--shell);
+  position: relative;
+  color: var(--shell-text);
+  border-radius: 40% 40% 36px 36px/10% 10% 36px 36px;
+  padding: 20px 16px 14px;
+  box-shadow:
+    0 16px 30px rgba(120, 20, 70, 0.28),
+    inset 10px 14px 22px rgba(255, 255, 255, 0.42),
+    inset -10px -16px 26px rgba(0, 0, 0, 0.2);
+}
+[data-skin="skeleton"] .device {
+  backdrop-filter: blur(3px);
+  background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 22px,
+      rgba(255, 255, 255, 0.12) 22px 24px
+    ),
+    repeating-linear-gradient(0deg, transparent 0 30px, rgba(255, 255, 255, 0.1) 30px 32px);
+}
+[data-skin="neon"] .device {
+  box-shadow:
+    0 0 0 2px #5ff6ff,
+    0 0 18px rgba(95, 246, 255, 0.5),
+    0 16px 30px rgba(0, 0, 0, 0.5),
+    inset 8px 12px 20px rgba(255, 255, 255, 0.08),
+    inset -8px -14px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* 本体の上の飾り（スピーカー穴・刻印・危険ランプ） */
+.dtop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 22px;
+  flex: none;
+  font: 11px var(--font-pixel);
+  letter-spacing: 0.08em;
+  opacity: 0.95;
+}
+.spk {
+  display: flex;
+  gap: 3px;
+}
+.spk i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* 危険ランプ。緑＝平気、黄＝呼ばれている、赤点滅＝あと3時間で死ぬ */
+.led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #43ff8e;
+  box-shadow:
+    0 0 8px #43ff8e,
+    inset 2px 2px 3px rgba(255, 255, 255, 0.7),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.25);
+}
+.led.warn {
+  background: #ffd400;
+  box-shadow: 0 0 8px #ffd400;
+}
+.led.dz {
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+  animation: blink 0.45s steps(2) infinite;
+}
+.led.off {
+  background: #555;
+  box-shadow: none;
+}
+/* アニメーション：点滅 */
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 液晶の外枠。中の液晶はこの箱の大きさに合わせて伸び縮みする */
+.lcdwrap {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  margin: 8px 2px 12px;
+}
+
+/* 液晶画面 */
+.lcd {
+  width: 100cqw;
+  height: min(100cqh, 142cqw);
+  position: relative;
+  overflow: hidden;
+  background: #dcefc4;
+  border: 6px solid #2a1d45;
+  border-radius: 26px;
+  box-shadow:
+    0 6px 14px rgba(42, 20, 56, 0.25),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.lcd:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.3) 0,
+      rgba(255, 255, 255, 0.06) 32%,
+      transparent 45%
+    ),
+    radial-gradient(ellipse at center, transparent 62%, rgba(42, 20, 56, 0.16));
+  border-radius: 20px;
+}
+.lcd.flash {
+  animation: flash 0.2s steps(2) 10;
+}
+/* アニメーション：進化のときの画面の点滅 */
+@keyframes flash {
+  50% {
+    filter: invert(1) brightness(1.6);
+  }
+}
+
+/* 液晶の中の部屋の絵（時間帯で変わる） */
+.scene,
+.scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene .cl {
+  animation: drift 26s linear infinite;
+}
+/* アニメーション：雲がゆっくり流れる */
+@keyframes drift {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+
+/* 液晶の上の時計・進化までの時間・メンタル表示 */
+.hud {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font: 12px/1.25 var(--font-pixel);
+  color: #1a1033;
+  z-index: 3;
+}
+.hud > div {
+  background: rgba(255, 255, 255, 0.82);
+  padding: 3px 7px;
+  border-radius: 14px;
+  box-shadow: var(--clay-raised-small);
+}
+.hud .r {
+  text-align: right;
+}
+.men {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.men i {
+  width: 7px;
+  height: 8px;
+  background: #d8d2e6;
+}
+.men i.on {
+  background: #ff4d8d;
+}
+.men i.on.hot {
+  background: var(--danger);
+}
+
+/* 液晶の左下の成長段階ラベル */
+.stg {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font: 11px var(--font-pixel);
+  background: rgba(26, 16, 51, 0.72);
+  color: #fff;
+  padding: 2px 7px;
+  z-index: 3;
+  max-width: 70%;
+  border-radius: 14px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* ぷに本体。.bd（体）だけが跳ね、.sh（床の影）は床に残る */
+.pet {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: 46%;
+  transform: translateX(-50%);
+  z-index: 2;
+  cursor: pointer;
+}
+.pet svg {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+/* アニメーション：待機中のぴょんぴょん */
+@keyframes hop {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: scale(1.08, 0.9);
+  }
+  70% {
+    transform: translateY(-13%) scale(0.95, 1.06);
+  }
+  80% {
+    transform: scale(1.06, 0.93);
+  }
+  88% {
+    transform: none;
+  }
+}
+/* アニメーション：寝息 */
+@keyframes breathe {
+  50% {
+    transform: scale(1.035, 0.965);
+  }
+}
+/* アニメーション：ぶるぶる震える */
+@keyframes shiv {
+  50% {
+    transform: translateX(1.2%);
+  }
+}
+/* アニメーション：タップしたときのジャンプ */
+@keyframes jump {
+  40% {
+    transform: translateY(-22%) scale(0.92, 1.1);
+  }
+}
+.pet.morph svg {
+  filter: brightness(2.4) saturate(0);
+}
+
+/* お世話が危ないときの汗 */
+.pet .drop {
+  position: absolute;
+  right: 16%;
+  top: 28%;
+  width: 11%;
+  aspect-ratio: 1/1.3;
+  border-radius: 50% 50% 50% 50%/60% 60% 40% 40%;
+  animation: sweat 1.3s ease-in infinite;
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff, #9fd6ff 55%, #5aa8e6);
+}
+/* アニメーション：汗が落ちる */
+@keyframes sweat {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}
+
+/* 寝ているときの Zzz */
+.pet .zz {
+  position: absolute;
+  right: -4%;
+  top: -2%;
+  font: 700 20px var(--font-pixel);
+  color: #2b50ff;
+  animation: zz 2s ease-out infinite;
+}
+.pet .zz b {
+  font-size: 0.75em;
+  margin-left: 2px;
+}
+/* アニメーション：Zzzが浮かぶ */
+@keyframes zz {
+  from {
+    transform: translate(0, 10px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(12px, -16px);
+    opacity: 0;
+  }
+}
+
+/* ぷにの吹き出し。.alert は話しかけられているとき（黄色） */
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: 21%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #1a1033;
+  font: 15px/1.35 var(--font-pixel);
+  max-width: 90%;
+  width: max-content;
+  text-align: center;
+  z-index: 3;
+  border: 0;
+  border-radius: 20px;
+  padding: 7px 14px;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 8px rgba(42, 20, 56, 0.2));
+}
+.bubble:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+  bottom: -8px;
+  margin-left: -9px;
+  border-width: 9px 9px 0;
+}
+.bubble.alert {
+  background: #ffe94a;
+  cursor: pointer;
+  animation: nudge 0.6s ease-in-out infinite alternate;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 8px rgba(120, 80, 0, 0.25));
+}
+/* アニメーション：呼び出しの吹き出しが小さく弾む */
+@keyframes nudge {
+  to {
+    transform: translateX(-50%) translateY(-3px);
+  }
+}
+
+/* 液晶の上に重ねる演出用の層 */
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+/* ふわっと上に消える小さな文字（「潤った」など） */
+.pop {
+  position: absolute;
+  top: 44%;
+  font: 26px var(--font-pixel);
+  color: #2b50ff;
+  -webkit-text-stroke: 1.2px #fff;
+  paint-order: stroke;
+  animation: up 1.4s ease-out forwards;
+  white-space: nowrap;
+}
+/* アニメーション：文字が上に消える */
+@keyframes up {
+  to {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+.bubble.alert:after {
+  border-top-color: #ffe94a;
+}
+
+/* 体の動き（待機中・寝る・震える・ジャンプ・進化） */
+.pet .bd {
+  transform-box: view-box;
+  transform-origin: 100px 178px;
+}
+.pet .sh {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pet.idle .bd {
+  animation: hop 2.6s ease-in-out infinite;
+}
+.pet.idle .sh {
+  animation: shh 2.6s ease-in-out infinite;
+}
+.pet.sleep .bd {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+.pet.shiver .bd {
+  animation: shiv 0.11s linear infinite;
+}
+.pet.happy .bd {
+  animation: jump 0.5s ease-out;
+}
+.pet.happy .sh {
+  animation: shj 0.5s ease-out;
+}
+.pet.morph .bd {
+  animation: shiv 0.07s linear infinite;
+}
+/* アニメーション：跳ねたときに影が小さく薄くなる */
+@keyframes shh {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: scaleX(1.06);
+  }
+  70% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  80% {
+    transform: scaleX(1.05);
+  }
+  88% {
+    transform: none;
+  }
+}
+/* アニメーション：ジャンプのときの影 */
+@keyframes shj {
+  40% {
+    transform: scale(0.72);
+    opacity: 0.55;
+  }
+}

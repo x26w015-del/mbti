@@ -1,0 +1,277 @@
+/*
+ * このファイルは何か：上から出る通知と、下から出るシート（ダイアログ）、その中の共通ボタンや選択肢。
+ */
+
+/* 上からスライドしてくる通知 */
+.notif {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 8px);
+  transform: translate(-50%, -140%);
+  width: min(440px, calc(100% - 20px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: light-dark(rgba(255, 255, 255, 0.94), rgba(40, 28, 74, 0.94));
+  color: var(--text);
+  padding: 10px 12px;
+  z-index: 60;
+  transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+  backdrop-filter: blur(8px);
+  border-radius: 24px;
+  box-shadow:
+    0 12px 30px rgba(42, 20, 56, 0.25),
+    inset 3px 4px 6px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.08));
+}
+.notif.show {
+  transform: translate(-50%, 0);
+}
+.notif .nic {
+  width: 38px;
+  height: 38px;
+  background: #ff4d8d;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 14px;
+  box-shadow:
+    inset 2px 3px 4px rgba(255, 255, 255, 0.5),
+    inset -2px -3px 5px rgba(0, 0, 0, 0.18);
+}
+.notif.ach .nic {
+  background: #ffd21a;
+}
+.notif .nb {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.notif .nb b {
+  display: block;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.notif small {
+  font-size: 11px;
+  color: var(--text-sub);
+  align-self: flex-start;
+}
+
+/* シートの背景（暗い幕） */
+.ov {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(18, 8, 40, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fade 0.2s;
+}
+.ov[hidden] {
+  display: none;
+}
+/* アニメーション：ふわっと出る */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 下から出るシート本体 */
+.card {
+  position: relative;
+  background: var(--card-bg);
+  color: var(--text);
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+  animation: rise 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+  -webkit-user-select: text;
+  user-select: text;
+  border: 0;
+  border-radius: 32px 32px 0 0;
+  box-shadow:
+    0 -12px 30px rgba(42, 20, 56, 0.25),
+    inset 6px 8px 16px light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.07));
+}
+/* アニメーション：シートが下から上がる */
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+}
+@media (min-width: 620px) {
+  .ov {
+    align-items: center;
+  }
+  .card {
+    border: 0;
+    border-radius: 32px;
+  }
+}
+.card h2 {
+  font: 400 24px/1.2 var(--font-pixel);
+  margin: 0 0 10px;
+  padding-right: 36px;
+  text-wrap: balance;
+}
+.card h3 {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+.card p {
+  margin: 6px 0;
+}
+
+/* シート右上の×ボタン */
+.x {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -8px -6px 0 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card-bg);
+  font-size: 22px;
+  line-height: 1;
+  z-index: 3;
+  border: 0;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* 小さい補足文字 */
+.small {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+/* シートの中の大きいボタン。.p＝青、.g＝黄、.k＝黒、.dz＝赤 */
+.b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 50px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-weight: 800;
+  padding: 8px 12px;
+  text-decoration: none;
+  transition:
+    transform 0.06s,
+    box-shadow 0.06s;
+  width: 100%;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised);
+}
+.b:active {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: var(--clay-pressed);
+}
+.b.p {
+  background: var(--accent);
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b.g {
+  background: #ffe94a;
+  color: #1a1033;
+  box-shadow:
+    0 8px 16px rgba(120, 90, 0, 0.22),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.7),
+    inset -4px -6px 10px rgba(160, 120, 0, 0.18);
+}
+.b.k {
+  background: #111;
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b.dz {
+  background: var(--danger);
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b[hidden] {
+  display: none;
+}
+
+/* ボタンの横並び */
+.btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* 選択肢のボタン（ごはん・会話の答えなど） */
+.opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.opts button {
+  text-align: left;
+  background: var(--card-soft);
+  padding: 10px 12px;
+  min-height: 64px;
+  font-weight: 800;
+  line-height: 1.3;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised);
+}
+.opts button:active {
+  transform: scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+.opts button small {
+  display: block;
+  font-weight: 500;
+  color: var(--text-sub);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.opts.one {
+  grid-template-columns: 1fr;
+}
+
+/* 会話イベントの、ぷにの顔と質問 */
+.who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.who svg {
+  width: 72px;
+  flex: none;
+}
+.who .q {
+  font: 18px/1.4 var(--font-pixel);
+  background: var(--card-soft);
+  padding: 10px 12px;
+  position: relative;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised-small);
+}
+.x:active {
+  box-shadow: var(--clay-sunken);
+}

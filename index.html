@@ -1,0 +1,6166 @@
+<!doctype html>
+<!--
+  このファイルは何か：画面の骨組み（HTML）のテンプレート。
+  npm run build で CSS と JavaScript を埋め込み、リポジトリ直下の index.html を作る。
+  ここを直したら必ず npm run build し直すこと。
+-->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>お前のせいでMBTI</title>
+    <meta
+      name="claude:search"
+      content="7日間で白いスライムを育て、お世話と会話の選択で16タイプのMBTIのどれかに進化させるネタ育成ゲーム。放置すると餓死やカビなど理不尽な死因で即死し、育成証明書や死亡診断書をシェア画像にできる。平成レトロな携帯育成ゲーム機風の画面で、着せ替えシェル、効果音、性格図鑑、死因図鑑、相性診断がある。"
+    />
+    <meta name="theme-color" content="#ff4d8d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="お前のせい" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- ビルド時に src/styles/*.css がここに埋め込まれる -->
+    <style>
+/*
+ * このファイルは何か：全体の土台。色やフォントの変数（:root）、リセット、ボタンの共通設定、動きを減らす設定をまとめている。
+ */
+
+/* 色・影・フォントの変数。--clay-raised は粘土風に浮き出た影、--clay-sunken はへこんだ影、--clay-pressed は押した瞬間の影 */
+:root {
+  color-scheme: light dark;
+  --page-bg: light-dark(#ffe94a, #170d2e);
+  --text: light-dark(#1a1033, #fff3fa);
+  --text-sub: light-dark(#5d5478, #c9bfe6);
+  --card-bg: light-dark(#fff, #241645);
+  --card-soft: light-dark(#f4f0fb, #1a0f36);
+  --outline: #1a1033;
+  --accent: #2b50ff;
+  --danger: #ff2d2d;
+  --font-pixel: "DotGothic16", monospace;
+  --font-round: "M PLUS Rounded 1c", system-ui, sans-serif;
+  --clay-raised: 0 8px 16px rgba(42, 20, 56, 0.18),
+    inset 4px 5px 8px light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.12)),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.12);
+  --clay-raised-small: 0 4px 10px rgba(42, 20, 56, 0.14),
+    inset 2px 3px 5px light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.1)),
+    inset -2px -4px 6px rgba(0, 0, 0, 0.1);
+  --clay-sunken: inset 3px 4px 8px rgba(42, 20, 56, 0.2),
+    inset -2px -2px 6px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06));
+  --clay-pressed: 0 2px 4px rgba(42, 20, 56, 0.18), inset 4px 5px 10px rgba(0, 0, 0, 0.18),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.35);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 余計な余白とはみ出しを防ぐ共通設定 */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  background: var(--page-bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font-round);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* ボタンの見た目をいったんリセットする */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+/* キーボード操作のときだけ青い枠を出す */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/*
+ * このファイルは何か：画面上部のヘッダー（ロゴ・図鑑・音・設定ボタン）と、アプリ全体の枠（#app）の見た目。
+ */
+
+/* アプリ全体の縦並び。iPhoneのノッチやホームバーの分だけ内側に余白をとる */
+#app {
+  height: 100dvh;
+  max-width: 470px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 4px) max(12px, env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + 10px) max(12px, env(safe-area-inset-left));
+}
+
+/* ヘッダー（ロゴと右側のアイコン） */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 52px;
+  flex: none;
+}
+
+/* タイトルロゴ。7回連続タップで開発者モードになる */
+.logo {
+  font-family: var(--font-pixel);
+  font-size: clamp(20px, 5.6vw, 26px);
+  line-height: 1;
+  margin: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.logo b {
+  font-weight: 400;
+  color: light-dark(#2b50ff, #8ea6ff);
+  display: inline-block;
+  min-width: 4ch;
+}
+
+/* 右上のアイコンボタンたち */
+.ic {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.ic button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  border-radius: 50%;
+}
+.ic button:active {
+  transform: scale(0.9);
+  box-shadow: var(--clay-sunken);
+}
+.ic svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* 開発者モードのときだけ出るDEVボタン */
+.ic .dev {
+  width: auto;
+  padding: 0 10px;
+  font: 13px var(--font-pixel);
+  background: var(--text);
+  color: var(--page-bg);
+  border-radius: 21px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* hidden属性のついたボタンは隠す（display:grid に負けないように） */
+.ic button[hidden] {
+  display: none;
+}
+
+/* 音のオン・オフボタン（青＝音あり、グレー＝消音中） */
+.ic .snd {
+  white-space: nowrap;
+  flex: none;
+  width: auto;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  gap: 4px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  background: #2b50ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow:
+    0 5px 10px rgba(20, 20, 90, 0.25),
+    inset 2px 3px 5px rgba(255, 255, 255, 0.4),
+    inset -2px -4px 6px rgba(0, 0, 0, 0.2);
+}
+.ic .snd svg {
+  width: 20px;
+  height: 20px;
+}
+.ic .snd.off {
+  background: light-dark(#e4dff0, #3a2d5c);
+  color: light-dark(#8a809e, #b8aed4);
+  box-shadow:
+    inset 3px 4px 8px rgba(42, 20, 56, 0.22),
+    inset -2px -2px 6px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06));
+}
+.ic .snd.off svg {
+  color: #ff2d55;
+}
+@media (max-width: 380px) {
+  .ic .snd span {
+    display: none;
+  }
+  .ic .snd {
+    padding: 0 8px;
+  }
+}
+
+/*
+ * このファイルは何か：中央の育成ゲーム機。着せ替えシェル、液晶、部屋の絵、ぷに、吹き出しの見た目と動き。
+ */
+
+/* 着せ替えシェルの色。#app の data-skin 属性で切りかわる */
+[data-skin] {
+  --shell: #ff4d8d;
+  --shell-shadow: #c92a68;
+  --shell-highlight: #ff92bb;
+  --shell-text: #fff;
+  --knob-face: #fff;
+  --knob-icon: #1a1033;
+  --pill-bg: #2b50ff;
+  --pill-text: #fff;
+}
+[data-skin="skeleton"] {
+  --shell: rgba(140, 92, 230, 0.62);
+  --shell-shadow: rgba(88, 48, 170, 0.85);
+  --shell-highlight: rgba(220, 200, 255, 0.7);
+  --pill-bg: #ffe94a;
+  --pill-text: #1a1033;
+}
+[data-skin="gal"] {
+  --shell: linear-gradient(135deg, #f6f7fb 0%, #b9bfcc 30%, #f2f3f7 52%, #9aa1b2 78%, #e9ebf1 100%);
+  --shell-shadow: #7d8394;
+  --shell-highlight: #fff;
+  --shell-text: #3a3550;
+  --pill-bg: #ff5fb0;
+  --pill-text: #fff;
+}
+[data-skin="neon"] {
+  --shell: #0c0b18;
+  --shell-shadow: #000;
+  --shell-highlight: #1f1c38;
+  --shell-text: #5ff6ff;
+  --knob-face: #151329;
+  --knob-icon: #5ff6ff;
+  --pill-bg: #ff2fd0;
+  --pill-text: #fff;
+}
+[data-skin="gold"] {
+  --shell: linear-gradient(140deg, #ffe58a, #d9a514 40%, #fff1b0 60%, #b8860b);
+  --shell-shadow: #8a6408;
+  --shell-highlight: #fff6cc;
+  --shell-text: #4a3300;
+  --pill-bg: #1a1033;
+  --pill-text: #ffe58a;
+}
+
+/* ゲーム機の本体（シェル） */
+.device {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--shell);
+  position: relative;
+  color: var(--shell-text);
+  border-radius: 40% 40% 36px 36px/10% 10% 36px 36px;
+  padding: 20px 16px 14px;
+  box-shadow:
+    0 16px 30px rgba(120, 20, 70, 0.28),
+    inset 10px 14px 22px rgba(255, 255, 255, 0.42),
+    inset -10px -16px 26px rgba(0, 0, 0, 0.2);
+}
+[data-skin="skeleton"] .device {
+  backdrop-filter: blur(3px);
+  background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 22px,
+      rgba(255, 255, 255, 0.12) 22px 24px
+    ),
+    repeating-linear-gradient(0deg, transparent 0 30px, rgba(255, 255, 255, 0.1) 30px 32px);
+}
+[data-skin="neon"] .device {
+  box-shadow:
+    0 0 0 2px #5ff6ff,
+    0 0 18px rgba(95, 246, 255, 0.5),
+    0 16px 30px rgba(0, 0, 0, 0.5),
+    inset 8px 12px 20px rgba(255, 255, 255, 0.08),
+    inset -8px -14px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* 本体の上の飾り（スピーカー穴・刻印・危険ランプ） */
+.dtop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 22px;
+  flex: none;
+  font: 11px var(--font-pixel);
+  letter-spacing: 0.08em;
+  opacity: 0.95;
+}
+.spk {
+  display: flex;
+  gap: 3px;
+}
+.spk i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* 危険ランプ。緑＝平気、黄＝呼ばれている、赤点滅＝あと3時間で死ぬ */
+.led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #43ff8e;
+  box-shadow:
+    0 0 8px #43ff8e,
+    inset 2px 2px 3px rgba(255, 255, 255, 0.7),
+    inset -2px -2px 3px rgba(0, 0, 0, 0.25);
+}
+.led.warn {
+  background: #ffd400;
+  box-shadow: 0 0 8px #ffd400;
+}
+.led.dz {
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+  animation: blink 0.45s steps(2) infinite;
+}
+.led.off {
+  background: #555;
+  box-shadow: none;
+}
+/* アニメーション：点滅 */
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 液晶の外枠。中の液晶はこの箱の大きさに合わせて伸び縮みする */
+.lcdwrap {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  margin: 8px 2px 12px;
+}
+
+/* 液晶画面 */
+.lcd {
+  width: 100cqw;
+  height: min(100cqh, 142cqw);
+  position: relative;
+  overflow: hidden;
+  background: #dcefc4;
+  border: 6px solid #2a1d45;
+  border-radius: 26px;
+  box-shadow:
+    0 6px 14px rgba(42, 20, 56, 0.25),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.lcd:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.3) 0,
+      rgba(255, 255, 255, 0.06) 32%,
+      transparent 45%
+    ),
+    radial-gradient(ellipse at center, transparent 62%, rgba(42, 20, 56, 0.16));
+  border-radius: 20px;
+}
+.lcd.flash {
+  animation: flash 0.2s steps(2) 10;
+}
+/* アニメーション：進化のときの画面の点滅 */
+@keyframes flash {
+  50% {
+    filter: invert(1) brightness(1.6);
+  }
+}
+
+/* 液晶の中の部屋の絵（時間帯で変わる） */
+.scene,
+.scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene .cl {
+  animation: drift 26s linear infinite;
+}
+/* アニメーション：雲がゆっくり流れる */
+@keyframes drift {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+
+/* 液晶の上の時計・進化までの時間・メンタル表示 */
+.hud {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font: 12px/1.25 var(--font-pixel);
+  color: #1a1033;
+  z-index: 3;
+}
+.hud > div {
+  background: rgba(255, 255, 255, 0.82);
+  padding: 3px 7px;
+  border-radius: 14px;
+  box-shadow: var(--clay-raised-small);
+}
+.hud .r {
+  text-align: right;
+}
+.men {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.men i {
+  width: 7px;
+  height: 8px;
+  background: #d8d2e6;
+}
+.men i.on {
+  background: #ff4d8d;
+}
+.men i.on.hot {
+  background: var(--danger);
+}
+
+/* 液晶の左下の成長段階ラベル */
+.stg {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font: 11px var(--font-pixel);
+  background: rgba(26, 16, 51, 0.72);
+  color: #fff;
+  padding: 2px 7px;
+  z-index: 3;
+  max-width: 70%;
+  border-radius: 14px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* ぷに本体。.bd（体）だけが跳ね、.sh（床の影）は床に残る */
+.pet {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: 46%;
+  transform: translateX(-50%);
+  z-index: 2;
+  cursor: pointer;
+}
+.pet svg {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+/* アニメーション：待機中のぴょんぴょん */
+@keyframes hop {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: scale(1.08, 0.9);
+  }
+  70% {
+    transform: translateY(-13%) scale(0.95, 1.06);
+  }
+  80% {
+    transform: scale(1.06, 0.93);
+  }
+  88% {
+    transform: none;
+  }
+}
+/* アニメーション：寝息 */
+@keyframes breathe {
+  50% {
+    transform: scale(1.035, 0.965);
+  }
+}
+/* アニメーション：ぶるぶる震える */
+@keyframes shiv {
+  50% {
+    transform: translateX(1.2%);
+  }
+}
+/* アニメーション：タップしたときのジャンプ */
+@keyframes jump {
+  40% {
+    transform: translateY(-22%) scale(0.92, 1.1);
+  }
+}
+.pet.morph svg {
+  filter: brightness(2.4) saturate(0);
+}
+
+/* お世話が危ないときの汗 */
+.pet .drop {
+  position: absolute;
+  right: 16%;
+  top: 28%;
+  width: 11%;
+  aspect-ratio: 1/1.3;
+  border-radius: 50% 50% 50% 50%/60% 60% 40% 40%;
+  animation: sweat 1.3s ease-in infinite;
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff, #9fd6ff 55%, #5aa8e6);
+}
+/* アニメーション：汗が落ちる */
+@keyframes sweat {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}
+
+/* 寝ているときの Zzz */
+.pet .zz {
+  position: absolute;
+  right: -4%;
+  top: -2%;
+  font: 700 20px var(--font-pixel);
+  color: #2b50ff;
+  animation: zz 2s ease-out infinite;
+}
+.pet .zz b {
+  font-size: 0.75em;
+  margin-left: 2px;
+}
+/* アニメーション：Zzzが浮かぶ */
+@keyframes zz {
+  from {
+    transform: translate(0, 10px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(12px, -16px);
+    opacity: 0;
+  }
+}
+
+/* ぷにの吹き出し。.alert は話しかけられているとき（黄色） */
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: 21%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #1a1033;
+  font: 15px/1.35 var(--font-pixel);
+  max-width: 90%;
+  width: max-content;
+  text-align: center;
+  z-index: 3;
+  border: 0;
+  border-radius: 20px;
+  padding: 7px 14px;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 8px rgba(42, 20, 56, 0.2));
+}
+.bubble:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+  bottom: -8px;
+  margin-left: -9px;
+  border-width: 9px 9px 0;
+}
+.bubble.alert {
+  background: #ffe94a;
+  cursor: pointer;
+  animation: nudge 0.6s ease-in-out infinite alternate;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 8px rgba(120, 80, 0, 0.25));
+}
+/* アニメーション：呼び出しの吹き出しが小さく弾む */
+@keyframes nudge {
+  to {
+    transform: translateX(-50%) translateY(-3px);
+  }
+}
+
+/* 液晶の上に重ねる演出用の層 */
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+/* ふわっと上に消える小さな文字（「潤った」など） */
+.pop {
+  position: absolute;
+  top: 44%;
+  font: 26px var(--font-pixel);
+  color: #2b50ff;
+  -webkit-text-stroke: 1.2px #fff;
+  paint-order: stroke;
+  animation: up 1.4s ease-out forwards;
+  white-space: nowrap;
+}
+/* アニメーション：文字が上に消える */
+@keyframes up {
+  to {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+.bubble.alert:after {
+  border-top-color: #ffe94a;
+}
+
+/* 体の動き（待機中・寝る・震える・ジャンプ・進化） */
+.pet .bd {
+  transform-box: view-box;
+  transform-origin: 100px 178px;
+}
+.pet .sh {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pet.idle .bd {
+  animation: hop 2.6s ease-in-out infinite;
+}
+.pet.idle .sh {
+  animation: shh 2.6s ease-in-out infinite;
+}
+.pet.sleep .bd {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+.pet.shiver .bd {
+  animation: shiv 0.11s linear infinite;
+}
+.pet.happy .bd {
+  animation: jump 0.5s ease-out;
+}
+.pet.happy .sh {
+  animation: shj 0.5s ease-out;
+}
+.pet.morph .bd {
+  animation: shiv 0.07s linear infinite;
+}
+/* アニメーション：跳ねたときに影が小さく薄くなる */
+@keyframes shh {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: scaleX(1.06);
+  }
+  70% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  80% {
+    transform: scaleX(1.05);
+  }
+  88% {
+    transform: none;
+  }
+}
+/* アニメーション：ジャンプのときの影 */
+@keyframes shj {
+  40% {
+    transform: scale(0.72);
+    opacity: 0.55;
+  }
+}
+
+/*
+ * このファイルは何か：ゲーム機の下半分にある操作ボタン（丸いお世話ボタン4つと、青い遊びボタン3つ）。
+ */
+
+/* 操作ボタン全体 */
+.ctrl {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* 丸いお世話ボタン。まわりの輪が残り時間のゲージ */
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--shell-text);
+}
+.ring .knob {
+  width: clamp(52px, 15vw, 64px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--knob-face);
+  color: var(--knob-icon);
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.07s,
+    box-shadow 0.07s;
+  position: relative;
+  box-shadow:
+    0 8px 14px rgba(80, 10, 40, 0.3),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.95),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.14);
+}
+.ring:active .knob {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: var(--clay-pressed);
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+}
+.ring .trk {
+  fill: none;
+  stroke-width: 6;
+  stroke: rgba(0, 0, 0, 0.08);
+}
+.ring .val {
+  fill: none;
+  stroke: #2b50ff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition:
+    stroke-dasharray 0.4s,
+    stroke 0.3s;
+}
+.ring.warn .val {
+  stroke: #ffa600;
+}
+.ring.dz .val {
+  stroke: var(--danger);
+}
+
+/* 残り3時間を切ったボタンは赤く脈打つ */
+.ring.dz .knob {
+  animation: dzc 0.6s ease-in-out infinite alternate;
+}
+.ring .rl {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ring .rt {
+  font: 11px var(--font-pixel);
+  opacity: 0.9;
+}
+
+/* 青い遊びボタン（おでかけ・しゅみ・おしゃべり） */
+.pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pill {
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  font-weight: 800;
+  font-size: 15px;
+  position: relative;
+  transition:
+    transform 0.07s,
+    box-shadow 0.07s;
+  box-shadow:
+    0 8px 14px rgba(20, 20, 90, 0.28),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.4),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.2);
+}
+.pill:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+
+/* 話しかけられているときの「!」バッジ */
+.pill.badge:after {
+  content: "!";
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font: 14px/22px var(--font-pixel);
+  animation: blink 0.6s steps(2) infinite;
+}
+@media (max-height: 690px) {
+  .ring .rl {
+    display: none;
+  }
+  .pill {
+    min-height: 42px;
+  }
+  .ctrl {
+    gap: 8px;
+  }
+
+  /* 本体の上の飾り（スピーカー穴・刻印・危険ランプ） */
+  .dtop {
+    height: 16px;
+  }
+}
+/* アニメーション：危ないボタンの赤い脈 */
+@keyframes dzc {
+  to {
+    box-shadow:
+      0 8px 14px rgba(80, 10, 40, 0.3),
+      inset 4px 5px 8px rgba(255, 255, 255, 0.95),
+      inset -4px -6px 10px rgba(0, 0, 0, 0.14),
+      0 0 0 5px rgba(255, 45, 45, 0.5);
+  }
+}
+
+/*
+ * このファイルは何か：上から出る通知と、下から出るシート（ダイアログ）、その中の共通ボタンや選択肢。
+ */
+
+/* 上からスライドしてくる通知 */
+.notif {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 8px);
+  transform: translate(-50%, -140%);
+  width: min(440px, calc(100% - 20px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: light-dark(rgba(255, 255, 255, 0.94), rgba(40, 28, 74, 0.94));
+  color: var(--text);
+  padding: 10px 12px;
+  z-index: 60;
+  transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+  backdrop-filter: blur(8px);
+  border-radius: 24px;
+  box-shadow:
+    0 12px 30px rgba(42, 20, 56, 0.25),
+    inset 3px 4px 6px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.08));
+}
+.notif.show {
+  transform: translate(-50%, 0);
+}
+.notif .nic {
+  width: 38px;
+  height: 38px;
+  background: #ff4d8d;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 14px;
+  box-shadow:
+    inset 2px 3px 4px rgba(255, 255, 255, 0.5),
+    inset -2px -3px 5px rgba(0, 0, 0, 0.18);
+}
+.notif.ach .nic {
+  background: #ffd21a;
+}
+.notif .nb {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.notif .nb b {
+  display: block;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.notif small {
+  font-size: 11px;
+  color: var(--text-sub);
+  align-self: flex-start;
+}
+
+/* シートの背景（暗い幕） */
+.ov {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(18, 8, 40, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fade 0.2s;
+}
+.ov[hidden] {
+  display: none;
+}
+/* アニメーション：ふわっと出る */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 下から出るシート本体 */
+.card {
+  position: relative;
+  background: var(--card-bg);
+  color: var(--text);
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+  animation: rise 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+  -webkit-user-select: text;
+  user-select: text;
+  border: 0;
+  border-radius: 32px 32px 0 0;
+  box-shadow:
+    0 -12px 30px rgba(42, 20, 56, 0.25),
+    inset 6px 8px 16px light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.07));
+}
+/* アニメーション：シートが下から上がる */
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+}
+@media (min-width: 620px) {
+  .ov {
+    align-items: center;
+  }
+  .card {
+    border: 0;
+    border-radius: 32px;
+  }
+}
+.card h2 {
+  font: 400 24px/1.2 var(--font-pixel);
+  margin: 0 0 10px;
+  padding-right: 36px;
+  text-wrap: balance;
+}
+.card h3 {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+.card p {
+  margin: 6px 0;
+}
+
+/* シート右上の×ボタン */
+.x {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -8px -6px 0 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card-bg);
+  font-size: 22px;
+  line-height: 1;
+  z-index: 3;
+  border: 0;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* 小さい補足文字 */
+.small {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+/* シートの中の大きいボタン。.p＝青、.g＝黄、.k＝黒、.dz＝赤 */
+.b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 50px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-weight: 800;
+  padding: 8px 12px;
+  text-decoration: none;
+  transition:
+    transform 0.06s,
+    box-shadow 0.06s;
+  width: 100%;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised);
+}
+.b:active {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: var(--clay-pressed);
+}
+.b.p {
+  background: var(--accent);
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b.g {
+  background: #ffe94a;
+  color: #1a1033;
+  box-shadow:
+    0 8px 16px rgba(120, 90, 0, 0.22),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.7),
+    inset -4px -6px 10px rgba(160, 120, 0, 0.18);
+}
+.b.k {
+  background: #111;
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b.dz {
+  background: var(--danger);
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(42, 20, 56, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.35),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.22);
+}
+.b[hidden] {
+  display: none;
+}
+
+/* ボタンの横並び */
+.btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* 選択肢のボタン（ごはん・会話の答えなど） */
+.opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.opts button {
+  text-align: left;
+  background: var(--card-soft);
+  padding: 10px 12px;
+  min-height: 64px;
+  font-weight: 800;
+  line-height: 1.3;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised);
+}
+.opts button:active {
+  transform: scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+.opts button small {
+  display: block;
+  font-weight: 500;
+  color: var(--text-sub);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.opts.one {
+  grid-template-columns: 1fr;
+}
+
+/* 会話イベントの、ぷにの顔と質問 */
+.who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.who svg {
+  width: 72px;
+  flex: none;
+}
+.who .q {
+  font: 18px/1.4 var(--font-pixel);
+  background: var(--card-soft);
+  padding: 10px 12px;
+  position: relative;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised-small);
+}
+.x:active {
+  box-shadow: var(--clay-sunken);
+}
+
+/*
+ * このファイルは何か：シートの中に出る各画面（結果カード、死亡診断書、図鑑、プロフィール、相性診断、シェア、設定、留守中レポート）。
+ */
+
+/* 進化の結果カード */
+.res {
+  --type-color: #888;
+  background: var(--type-color);
+  padding: 16px;
+  text-align: center;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 30px;
+  box-shadow:
+    0 10px 22px rgba(42, 20, 56, 0.22),
+    inset 8px 10px 18px rgba(255, 255, 255, 0.35),
+    inset -8px -12px 20px rgba(0, 0, 0, 0.16);
+}
+.res:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0 3px, transparent 4px) 0 0/22px
+    22px;
+}
+.res > * {
+  position: relative;
+}
+.res .pre {
+  font-size: 14px;
+  opacity: 0.92;
+  margin: 0;
+}
+.code {
+  font: clamp(56px, 17vw, 84px) / 1 var(--font-pixel);
+  margin: 6px 0 0;
+  text-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.16),
+    0 10px 18px rgba(0, 0, 0, 0.2);
+}
+.res svg {
+  width: min(52%, 210px);
+  display: block;
+  margin: 0 auto;
+}
+.nick {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 2px 0;
+}
+
+/* 性格の4つの軸のバー */
+.axes {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 4px;
+  font: 14px var(--font-pixel);
+}
+.ax {
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 1fr) 1.4em;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.ax .tr {
+  height: 14px;
+  border-radius: 99px;
+  background: var(--card-soft);
+  overflow: hidden;
+  border: 0;
+  box-shadow: var(--clay-sunken);
+}
+.ax .tr i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  box-shadow: inset 0 3px 2px rgba(255, 255, 255, 0.45);
+}
+.ax b {
+  font-weight: 400;
+}
+.ax b.on {
+  color: var(--accent);
+}
+
+/* 「お前のせいでこうなった理由」のリスト */
+.hl {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  counter-reset: h;
+}
+.hl li {
+  background: var(--card-soft);
+  padding: 10px 12px 10px 46px;
+  position: relative;
+  counter-increment: h;
+  line-height: 1.4;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.hl li:before {
+  content: counter(h);
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font: 15px/26px var(--font-pixel);
+  text-align: center;
+  box-shadow:
+    inset 2px 2px 3px rgba(255, 255, 255, 0.5),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.2);
+}
+.hl b {
+  display: block;
+  font: 12px var(--font-pixel);
+  color: var(--text-sub);
+  font-weight: 400;
+}
+
+/* 死亡診断書 */
+.cert {
+  text-align: center;
+}
+.cert svg {
+  width: 40%;
+  max-width: 170px;
+  display: block;
+  margin: 0 auto;
+}
+.cert .pre {
+  font: 14px var(--font-pixel);
+  color: var(--text-sub);
+  margin: 0;
+}
+
+/* 診断書の項目（享年・名前など） */
+.dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  text-align: left;
+  background: var(--card-soft);
+  padding: 12px;
+  margin: 10px 0;
+  font-size: 14px;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.dl dt {
+  color: var(--text-sub);
+}
+.dl dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+/* 図鑑のタブ */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--card-soft);
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  box-shadow: var(--clay-sunken);
+}
+.tabs button {
+  min-height: 40px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.tabs button.on {
+  background: var(--card-bg);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* 性格図鑑のマス目 */
+.dex {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.dex button {
+  background: var(--card-soft);
+  padding: 6px 2px 8px;
+  text-align: center;
+  font: 12px/1.2 var(--font-pixel);
+  border-radius: 18px;
+  box-shadow: var(--clay-raised-small);
+}
+.dex button small {
+  display: block;
+  font: 10px/1.2 var(--font-round);
+  color: var(--text-sub);
+  margin-top: 2px;
+  min-height: 2.4em;
+}
+.dex svg {
+  width: 100%;
+  display: block;
+}
+.no svg {
+  filter: brightness(0) opacity(0.2);
+}
+
+/* 死因図鑑の行 */
+.drow {
+  display: grid;
+  gap: 2px;
+  background: var(--card-soft);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.drow b {
+  font-size: 15px;
+}
+.drow span {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.drow.no b {
+  color: var(--text-sub);
+}
+
+/* 実績の一覧 */
+.achl {
+  display: grid;
+  gap: 8px;
+}
+.achl div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--card-soft);
+  padding: 10px 12px;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.achl i {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffd21a;
+  display: grid;
+  place-items: center;
+  font: 16px var(--font-pixel);
+  font-style: normal;
+  color: #1a1033;
+}
+.achl .no i {
+  background: #cfc9dd;
+}
+.achl .no {
+  opacity: 0.6;
+}
+.achl span {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.achl b {
+  display: block;
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* 図鑑からひらくプロフィール画面 */
+.prof {
+  --type-color: #888;
+  text-align: center;
+}
+.pst {
+  background: var(--type-color);
+  padding: 56px 10px 8px;
+  position: relative;
+  border: 0;
+  border-radius: 28px;
+  box-shadow:
+    0 10px 22px rgba(42, 20, 56, 0.2),
+    inset 8px 10px 18px rgba(255, 255, 255, 0.35),
+    inset -8px -12px 20px rgba(0, 0, 0, 0.16);
+}
+.pst svg {
+  width: 46%;
+  display: block;
+  margin: 0 auto;
+}
+.pst .bubble {
+  top: 10px;
+  position: absolute;
+}
+.man {
+  text-align: left;
+  padding-left: 1.2em;
+  margin: 0;
+}
+.man li {
+  margin: 4px 0;
+}
+
+/* 相性の良い／悪いタイプのボタン */
+.chip {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 4px 12px;
+  font: 14px var(--font-pixel);
+  color: #fff;
+  margin: 2px;
+  border: 0;
+  box-shadow:
+    0 4px 8px rgba(42, 20, 56, 0.2),
+    inset 2px 3px 4px rgba(255, 255, 255, 0.4),
+    inset -2px -3px 5px rgba(0, 0, 0, 0.18);
+}
+
+/* 相性診断のタイプ選択 */
+.pick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.pick button {
+  min-height: 40px;
+  font: 14px var(--font-pixel);
+  background: var(--card-soft);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--clay-raised-small);
+}
+.pick button.on {
+  background: var(--type-color);
+  color: #fff;
+  border-color: var(--outline);
+  box-shadow:
+    0 4px 8px rgba(42, 20, 56, 0.2),
+    inset 2px 3px 5px rgba(255, 255, 255, 0.4),
+    inset -2px -3px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* 相性診断の結果 */
+.cres {
+  text-align: center;
+  margin-top: 14px;
+  background: var(--card-soft);
+  padding: 14px;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.duo svg {
+  width: 34%;
+}
+.pct {
+  font: 64px/1 var(--font-pixel);
+  color: var(--danger);
+}
+
+/* シェア画像のサイズ切りかえ */
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--card-soft);
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 20px;
+  box-shadow: var(--clay-sunken);
+}
+.seg button {
+  min-height: 40px;
+  border-radius: 11px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.seg button.on {
+  background: var(--card-bg);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--clay-raised-small);
+}
+
+/* シェア画像のプレビュー */
+.prev {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  background: var(--card-soft);
+  padding: 10px;
+  border-radius: 22px;
+  box-shadow: var(--clay-sunken);
+}
+.prev img {
+  max-width: 100%;
+  max-height: 52dvh;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+/* 設定画面の着せ替えシェル選択 */
+.skins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.skins button {
+  background: var(--card-soft);
+  padding: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  min-height: 52px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.skins button.on {
+  border-color: var(--outline);
+  box-shadow:
+    var(--clay-raised-small),
+    0 0 0 3px var(--accent);
+}
+.skins button[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.skins small {
+  display: block;
+  font-weight: 500;
+  color: var(--text-sub);
+  font-size: 11px;
+}
+.sw {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex: none;
+  border: 0;
+  box-shadow:
+    inset 2px 3px 4px rgba(255, 255, 255, 0.6),
+    inset -2px -3px 5px rgba(0, 0, 0, 0.2),
+    0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+/* 設定・開発者モードの切りかえボタン */
+.tg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tg.wrap {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.tg button {
+  min-height: 46px;
+  background: var(--card-soft);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 6px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.tg button.on {
+  border-color: var(--outline);
+  background: var(--card-bg);
+  box-shadow:
+    var(--clay-raised-small),
+    0 0 0 3px var(--accent);
+}
+.tg button small {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+/* 留守中レポートの出来事リスト */
+.tl {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.tl li {
+  background: var(--card-soft);
+  padding: 8px 12px;
+  font-size: 14px;
+  border-radius: 20px;
+  box-shadow: var(--clay-raised-small);
+}
+.tl b {
+  font: 12px var(--font-pixel);
+  color: var(--text-sub);
+  font-weight: 400;
+  margin-right: 6px;
+}
+
+/* 留守中レポートのぷに */
+.awp {
+  position: relative;
+  background: #dcefc4;
+  padding: 60px 0 6px;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: var(--clay-sunken);
+}
+.awp svg {
+  width: 38%;
+  display: block;
+  margin: 0 auto;
+}
+.awp .bubble {
+  top: 12px;
+}
+
+/* 留守中レポートの残り時間チップ */
+.dzc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.dzc span {
+  border-radius: 99px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--card-soft);
+  box-shadow: var(--clay-raised-small);
+}
+.dzc span.r {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* 押したときにへこむ */
+.dex button:active {
+  box-shadow: var(--clay-sunken);
+}
+.skins button:active {
+  box-shadow: var(--clay-sunken);
+}
+.tg button:active {
+  box-shadow: var(--clay-sunken);
+}
+
+/*
+ * このファイルは何か：最初のタイトル画面と、名前入力・時間の流れの選択画面。
+ */
+
+/* 最初のタイトル画面（全画面） */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--page-bg);
+  display: grid;
+  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
+  overflow: hidden;
+  overflow-y: auto;
+  place-items: center;
+  align-content: safe center;
+}
+.intro[hidden] {
+  display: none;
+}
+.intro:before {
+  content: "";
+  inset: -20%;
+  background: radial-gradient(circle, rgba(255, 77, 141, 0.18) 0 4px, transparent 5px) 0 0/30px 30px;
+  animation: drift 18s linear infinite;
+  position: fixed;
+}
+
+/* タイトル画面の1ステップ分の中身 */
+.ist {
+  position: relative;
+  width: min(420px, 100%);
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  animation: rise 0.4s cubic-bezier(0.2, 1.2, 0.4, 1);
+  gap: 14px;
+}
+.ist[hidden] {
+  display: none;
+}
+
+/* タイトル画面のロゴ。1文字ずつ落ちてくる */
+.ilogo {
+  font: 400 clamp(36px, 11vw, 52px) / 1.1 var(--font-pixel);
+  margin: 0;
+}
+.ilogo span {
+  display: inline-block;
+  animation: drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--letter-index) * 70ms);
+}
+.ilogo .m {
+  color: #2b50ff;
+}
+/* アニメーション：ロゴの文字が落ちてくる */
+@keyframes drop {
+  from {
+    transform: translateY(-120px) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
+/* タイトル画面のぷに（ドキドキ脈打つ） */
+.egg {
+  width: min(60vw, 240px);
+  animation: beat 1.1s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+/* アニメーション：ドキドキ脈打つ */
+@keyframes beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.07, 0.95);
+  }
+  24% {
+    transform: scale(0.98, 1.03);
+  }
+}
+.tag {
+  font: 18px/1.5 var(--font-pixel);
+  margin: 0;
+}
+.ist .b {
+  max-width: 340px;
+}
+
+/* 名前の入力欄 */
+.ist input {
+  width: 100%;
+  max-width: 340px;
+  font: 20px var(--font-round);
+  text-align: center;
+  padding: 14px;
+  background: var(--card-bg);
+  color: var(--text);
+  -webkit-user-select: text;
+  user-select: text;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-sunken);
+}
+
+/* 時間の流れ（リアル／爆速）の選択ボタン */
+.mode {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+}
+.mode button {
+  background: var(--card-bg);
+  padding: 14px;
+  text-align: left;
+  font-weight: 800;
+  font-size: 18px;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--clay-raised);
+}
+.mode button small {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.mode button.hot {
+  background: #ff4d8d;
+  color: #fff;
+  box-shadow:
+    0 8px 16px rgba(120, 20, 70, 0.25),
+    inset 4px 5px 8px rgba(255, 255, 255, 0.4),
+    inset -4px -6px 10px rgba(0, 0, 0, 0.2);
+}
+.mode button.hot small {
+  color: #ffe0ec;
+}
+.intro .egg {
+  width: min(44vw, 200px, 26dvh);
+}
+.mode button:active {
+  transform: scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+
+/* 名前入力欄の見出し */
+.nl {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 800;
+  margin: 4px 0 -8px;
+}
+.nl small {
+  font-weight: 500;
+  color: var(--text-sub);
+  font-size: 12px;
+  margin-left: 8px;
+}
+
+/*
+ * このファイルは何か：特別な演出。進化のスロット、死んだときに飛び散るかけら、連打で分裂するぷに。
+ */
+
+/* 死んだとき・進化したときに飛び散るかけら */
+.pt {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 7;
+  box-shadow:
+    inset 2px 3px 3px rgba(255, 255, 255, 0.7),
+    inset -2px -3px 4px rgba(0, 0, 0, 0.18);
+  animation: pt 1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+}
+/* アニメーション：かけらが飛び散る */
+@keyframes pt {
+  to {
+    transform: translate(var(--burst-x), var(--burst-y)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* 進化のスロット演出（4つのリールが1文字ずつ止まる） */
+.slot {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  background: rgba(26, 16, 51, 0.62);
+}
+.slot p {
+  margin: 0;
+  color: #fff;
+  font: clamp(15px, 5vw, 20px) var(--font-pixel);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+.reels {
+  display: flex;
+  gap: 8px;
+}
+.reel {
+  width: min(17vw, 70px);
+  aspect-ratio: 0.72;
+  border-radius: 18px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font: clamp(32px, 12vw, 52px) / 1 var(--font-pixel);
+  color: #2b50ff;
+  overflow: hidden;
+  box-shadow:
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 3px 4px 6px #fff,
+    inset -3px -5px 8px rgba(0, 0, 0, 0.15);
+}
+.reel.spin span {
+  animation: rblur 0.08s linear infinite;
+}
+.reel.stop {
+  background: #ffe94a;
+  color: #ff4d8d;
+  animation: rpop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* アニメーション：回っているリールのぶれ */
+@keyframes rblur {
+  50% {
+    transform: translateY(-30%);
+    opacity: 0.5;
+  }
+}
+/* アニメーション：止まったリールがポンと出る */
+@keyframes rpop {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+/* 30回連打で分裂したように見えるぷにのコピー */
+.clone {
+  position: absolute;
+  bottom: 7%;
+  left: 27%;
+  width: 46%;
+  z-index: 2;
+  animation: clone 2.6s ease-in-out forwards;
+  opacity: 0.9;
+  pointer-events: none;
+}
+/* アニメーション：分裂したコピーが左右に出て戻る */
+@keyframes clone {
+  0% {
+    transform: translateX(0) scale(0.2);
+  }
+  20% {
+    transform: translateX(var(--clone-offset)) scale(0.85);
+  }
+  80% {
+    transform: translateX(var(--clone-offset)) scale(0.85);
+  }
+  100% {
+    transform: translateX(0) scale(0.2);
+    opacity: 0;
+  }
+}
+</style>
+  </head>
+  <body>
+    <!-- アプリ全体。data-skin で着せ替えシェルの色が変わる -->
+    <div id="app" data-skin="pink">
+      <!-- ヘッダー：ロゴ（7回タップで開発者モード）、図鑑・音・設定ボタン -->
+      <header class="top">
+        <h1 class="logo" id="logo">お前のせいで<b id="rot">INFJ</b></h1>
+        <div class="ic">
+          <button class="dev" id="bDev" hidden>DEV</button>
+          <button id="bDex" aria-label="図鑑">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            >
+              <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z" />
+              <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" />
+              <path d="M9 8h6" />
+            </svg>
+          </button>
+          <button id="bSnd" class="snd" aria-label="効果音" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+              <g
+                id="sndOn"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              >
+                <path d="M15.5 9a4 4 0 0 1 0 6" />
+                <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+              </g>
+              <g id="sndOff" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" hidden>
+                <path d="M16 9l5 6M21 9l-5 6" />
+              </g></svg
+            ><span id="sndL">音あり</span>
+          </button>
+          <button id="bSet" aria-label="設定">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="12" r="3.2" />
+              <circle cx="12" cy="12" r="7.2" />
+              <path
+                d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 育成ゲーム機の本体 -->
+      <section class="device" id="device" aria-label="育成ゲーム機">
+        <div class="dtop">
+          <span class="spk"><i></i><i></i><i></i></span><span>OMAESEI·7</span
+          ><span class="led" id="led" title="危険ランプ"></span>
+        </div>
+        <!-- 液晶：部屋の絵、時計、ぷに、吹き出し -->
+        <div class="lcdwrap">
+          <div class="lcd" id="lcd">
+            <div class="scene" id="scene"></div>
+            <div class="hud">
+              <div><span id="clk">Day 1 08:00</span><br /><span id="per">朝</span></div>
+              <div class="r">
+                <span id="evo">進化まで</span>
+                <div class="men" id="men" aria-label="メンタル">
+                  メンタル <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+            </div>
+            <div class="bubble" id="bub" hidden></div>
+            <div class="pet idle" id="pet"></div>
+            <div class="stg" id="stg"></div>
+            <div class="fx" id="fx"></div>
+          </div>
+        </div>
+
+        <!-- 操作ボタン（親指が届く下側）。data-a の値が ui/actions.js の performAction に渡る -->
+        <div class="ctrl">
+          <div class="rings">
+            <button class="ring" data-a="food">
+              <span class="knob"
+                ><svg viewBox="0 0 64 64">
+                  <circle class="trk" cx="32" cy="32" r="27" />
+                  <circle
+                    class="val"
+                    cx="32"
+                    cy="32"
+                    r="27"
+                    pathLength="100"
+                    stroke-dasharray="100 100"
+                  />
+                  <path d="M19 31h26a13 13 0 0 1-26 0Z" fill="currentColor" />
+                  <path
+                    d="M25 25q2-4 0-7M32 25q2-4 0-7M39 25q2-4 0-7"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    fill="none"
+                    stroke-linecap="round"
+                  /></svg></span
+              ><span class="rl">ごはん</span><span class="rt">24h</span>
+            </button>
+            <button class="ring" data-a="water">
+              <span class="knob"
+                ><svg viewBox="0 0 64 64">
+                  <circle class="trk" cx="32" cy="32" r="27" />
+                  <circle
+                    class="val"
+                    cx="32"
+                    cy="32"
+                    r="27"
+                    pathLength="100"
+                    stroke-dasharray="100 100"
+                  />
+                  <path
+                    d="M32 16c7 10 11 15 11 21a11 11 0 0 1-22 0c0-6 4-11 11-21Z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M27 37a5 5 0 0 0 4 5"
+                    stroke="var(--knob-face)"
+                    stroke-width="2.6"
+                    fill="none"
+                    stroke-linecap="round"
+                  /></svg></span
+              ><span class="rl">おみず</span><span class="rt">24h</span>
+            </button>
+            <button class="ring" data-a="bath">
+              <span class="knob"
+                ><svg viewBox="0 0 64 64">
+                  <circle class="trk" cx="32" cy="32" r="27" />
+                  <circle
+                    class="val"
+                    cx="32"
+                    cy="32"
+                    r="27"
+                    pathLength="100"
+                    stroke-dasharray="100 100"
+                  />
+                  <path d="M17 32h30v3a9 9 0 0 1-9 9H26a9 9 0 0 1-9-9Z" fill="currentColor" />
+                  <path
+                    d="M21 32V22a4 4 0 0 1 8 0"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    fill="none"
+                  />
+                  <circle cx="37" cy="25" r="3" fill="currentColor" />
+                  <circle cx="44" cy="20" r="2" fill="currentColor" /></svg></span
+              ><span class="rl">おふろ</span><span class="rt">72h</span>
+            </button>
+            <button class="ring" data-a="sleep">
+              <span class="knob"
+                ><svg viewBox="0 0 64 64">
+                  <circle class="trk" cx="32" cy="32" r="27" />
+                  <circle
+                    class="val"
+                    cx="32"
+                    cy="32"
+                    r="27"
+                    pathLength="100"
+                    stroke-dasharray="100 100"
+                  />
+                  <path d="M34 17a14 14 0 1 0 12 22 12 12 0 0 1-12-22Z" fill="currentColor" />
+                  <path
+                    d="M40 16h6l-6 6h6"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linejoin="round"
+                  /></svg></span
+              ><span class="rl">ねる</span><span class="rt">48h</span>
+            </button>
+          </div>
+          <div class="pills">
+            <button class="pill" data-a="go">おでかけ</button>
+            <button class="pill" data-a="hobby">しゅみ</button>
+            <button class="pill" data-a="talk" id="talkB">おしゃべり</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 上から出る通知 -->
+    <button class="notif" id="notif" aria-live="polite">
+      <span class="nic" id="nic"></span
+      ><span class="nb"><b id="nti">お前のせいでMBTI</b><span id="ntx"></span></span
+      ><small>いま</small>
+    </button>
+    <!-- 下から出るシート。中身は各画面（src/scripts/screens/）が差しかえる -->
+    <div class="ov" id="ov" hidden>
+      <div class="card" id="ovc" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- 最初のタイトル画面・名前入力（screens/intro.js） -->
+    <div class="intro" id="intro" hidden></div>
+
+    <!-- ビルド時に src/scripts/ をまとめた JavaScript がここに埋め込まれる -->
+    <script>
+(() => {
+  // src/scripts/data/types.js
+  var TYPES = {
+    INTJ: {
+      title: "建築家",
+      nickname: "黒幕スライム",
+      color: "#6b4bd6",
+      accessory: "glasses",
+      face: "smug",
+      bestMatches: ["ENFP", "ENTP"],
+      worstMatch: "ESFP",
+      description: "全部を計画通りに進めたい冷徹な戦略家。感情はあとでまとめて処理する。",
+      lines: [
+        "計画通り。",
+        "{n}、その選択は3手先で詰むよ。",
+        "凡人の発想だね。嫌いじゃないけど。",
+        "効率の悪い会話は省略していい？",
+        "私の邪魔だけはしないで"
+      ],
+      manual: [
+        "予定を急に変えると静かにキレる",
+        "褒めるときは具体的に。「すごい」は通じない",
+        "ひとり時間を奪うと寿命が縮む"
+      ]
+    },
+    INTP: {
+      title: "論理学者",
+      nickname: "深夜3時のWikipedia",
+      color: "#1fa9a0",
+      accessory: "ahoge",
+      face: "flat",
+      bestMatches: ["ENTJ", "ESTJ"],
+      worstMatch: "ESFJ",
+      description: "頭の中に無限のWikipediaを飼っている。返信は3日後。",
+      lines: [
+        "それって定義なに？",
+        "いま宇宙の終わり考えてるから話しかけないで",
+        "{n}の話、前提がガバい",
+        "あ、ごはん食べるの忘れてた（3日）",
+        "興味ないことは脳が受け付けない"
+      ],
+      manual: [
+        "興味のある話題を振ると3時間しゃべる",
+        "締め切りは前日に思い出す",
+        "既読スルーに悪気はゼロ"
+      ]
+    },
+    ENTJ: {
+      title: "指揮官",
+      nickname: "意識高い社長",
+      color: "#e03a3a",
+      accessory: "crown",
+      face: "smug",
+      bestMatches: ["INTP", "INFP"],
+      worstMatch: "ISFP",
+      description: "生まれながらの社長。会話は結論からしか受け付けない。",
+      lines: [
+        "結論から言って？",
+        "{n}、今日のKPIは？",
+        "黙ってついてこい。",
+        "無駄な会議は即解散",
+        "私に不可能はない。たぶん"
+      ],
+      manual: ["だらだら話すと途中で遮られる", "褒め言葉より成果で語れ", "休日にも目標を立ててくる"]
+    },
+    ENTP: {
+      title: "討論者",
+      nickname: "レスバ最強",
+      color: "#ff7a1a",
+      accessory: "horns",
+      face: "grin",
+      bestMatches: ["INFJ", "INTJ"],
+      worstMatch: "ISFJ",
+      description: "レスバのために生まれた天才。反論が趣味で、飽きるのも早い。",
+      lines: [
+        "いや、それは逆にさ〜",
+        "論破したら{n}のおやつ没収ね",
+        "ルール？面白くなるなら破るよ",
+        "その意見、あえて反対してみるね",
+        "飽きた。次いこ"
+      ],
+      manual: ["正論で返すと逆に喜ぶ", "同じ話を2回すると飽きられる", "悪ふざけは愛情表現"]
+    },
+    INFJ: {
+      title: "提唱者",
+      nickname: "意味深ポエマー",
+      color: "#4a5bd9",
+      accessory: "halo",
+      face: "soft",
+      bestMatches: ["ENTP", "ENFP"],
+      worstMatch: "ESTP",
+      description: "全部お見通しな意味深ポエマー。たまに急に消える。",
+      lines: [
+        "…{n}は、もう気づいてるよね",
+        "この世界、あと少しだけ優しくなれる",
+        "すべては繋がってるんだよ",
+        "人間関係を一度リセットしたい",
+        "あなたの本音、聞こえてるよ"
+      ],
+      manual: ["急に連絡が途絶えても心配しないで", "嘘はすぐバレる", "深い話をすると懐く"]
+    },
+    INFP: {
+      title: "仲介者",
+      nickname: "繊細ぴえん",
+      color: "#f28bb7",
+      accessory: "flower",
+      face: "soft",
+      bestMatches: ["ENFJ", "ENTJ"],
+      worstMatch: "ESTJ",
+      description: "繊細すぎるガラスのハート。推しの存在で生きている。",
+      lines: [
+        "ぴえん…世界やさしくなって",
+        "{n}だけはわかってくれるよね…？",
+        "今日も推しが尊い。以上。",
+        "妄想の中では最強なんだけど",
+        "やる気が出るまで待ってて（無期限）"
+      ],
+      manual: ["強めに注意すると3日寝込む", "好きなものの話を否定しない", "創作物はとりあえず褒める"]
+    },
+    ENFJ: {
+      title: "主人公",
+      nickname: "全肯定オタク",
+      color: "#ff6f61",
+      accessory: "star",
+      face: "open",
+      bestMatches: ["INFP", "ISFP"],
+      worstMatch: "ISTP",
+      description: "全人類の担任の先生。全肯定で生きている。",
+      lines: [
+        "えらい！{n}は生きててえらい！",
+        "みんな！ここに集まって！",
+        "君ならできるって信じてる！",
+        "誰も取り残さないからね",
+        "今日も最高のチームだね！"
+      ],
+      manual: [
+        "頼られると無限に頑張る",
+        "たまに燃え尽きるので休ませて",
+        "感謝を言葉で伝えると回復する"
+      ]
+    },
+    ENFP: {
+      title: "運動家",
+      nickname: "ノリで生きてる",
+      color: "#ffb31a",
+      accessory: "sparkle",
+      face: "open",
+      bestMatches: ["INTJ", "INFJ"],
+      worstMatch: "ISTJ",
+      description: "ノリと勢いだけで生きている太陽。新しい趣味は月5個。",
+      lines: [
+        "え待ってそれ最高じゃん！！",
+        "{n}、今から海いこ！今から！",
+        "やりたいこと多すぎて爆発しそう",
+        "新しい趣味、今月5個目",
+        "人類みんな友達"
+      ],
+      manual: ["退屈させると萎れる", "計画は3分で崩壊する", "急な誘いに全力で乗ってくる"]
+    },
+    ISTJ: {
+      title: "管理者",
+      nickname: "歩く就業規則",
+      color: "#2f4b7c",
+      accessory: "tie",
+      face: "flat",
+      bestMatches: ["ESFP", "ESTP"],
+      worstMatch: "ENFP",
+      description: "規則と前例を愛する、歩く就業規則。",
+      lines: [
+        "規則ですので。",
+        "{n}、ごはんが3分遅れています",
+        "前例がありません。",
+        "予定表どおりに生きています",
+        "確認しました。問題ありません"
+      ],
+      manual: ["ドタキャンは厳禁", "ルーティンを崩すとバグる", "信頼は時間をかけて積み上がる"]
+    },
+    ISFJ: {
+      title: "擁護者",
+      nickname: "実家のおかん",
+      color: "#e8a87c",
+      accessory: "bandana",
+      face: "soft",
+      bestMatches: ["ESFP", "ESTP"],
+      worstMatch: "ENTP",
+      description: "世話焼きが止まらない実家のおかん。記念日は全部覚えてる。",
+      lines: [
+        "{n}、ちゃんとごはん食べた？",
+        "寒くない？上着持った？",
+        "無理しなくていいからね",
+        "みんなの分も作っといたよ",
+        "私は大丈夫だから…（大丈夫じゃない）"
+      ],
+      manual: [
+        "「ありがとう」で1週間がんばれる",
+        "頼みを断れないので無理させない",
+        "記念日を絶対に覚えてる"
+      ]
+    },
+    ESTJ: {
+      title: "幹部",
+      nickname: "体育会系部長",
+      color: "#1f6fe0",
+      accessory: "headband",
+      face: "open",
+      bestMatches: ["ISTP", "ISFP"],
+      worstMatch: "INFP",
+      description: "声がでかい体育会系の部長。正論パンチが重い。",
+      lines: [
+        "報連相！！",
+        "{n}、声が小さい！",
+        "気合いで解決できる",
+        "遅刻は5分前から始まってる",
+        "結果がすべてだ！"
+      ],
+      manual: ["指示待ちするとキレられる", "時間厳守で信頼MAX", "褒めると照れ隠しで声がでかくなる"]
+    },
+    ESFJ: {
+      title: "領事",
+      nickname: "グループLINEの主",
+      color: "#ff8fa3",
+      accessory: "phone",
+      face: "grin",
+      bestMatches: ["ISFP", "ISTP"],
+      worstMatch: "INTP",
+      description: "グループLINEの主。誕生日は全員分カレンダーに入ってる。",
+      lines: [
+        "みんなで写真撮ろ〜！",
+        "{n}、既読ついてるよ？",
+        "誕生日サプライズしよ！",
+        "みんな仲良くしよ？ね？",
+        "このお店、口コミいいよ"
+      ],
+      manual: ["仲間はずれにするとガチ泣き", "反応が薄いと不安になる", "幹事を任せると輝く"]
+    },
+    ISTP: {
+      title: "巨匠",
+      nickname: "無口な職人",
+      color: "#7d8590",
+      accessory: "cap",
+      face: "flat",
+      bestMatches: ["ESTJ", "ESFJ"],
+      worstMatch: "ENFJ",
+      description: "無口な職人。気になったものはだいたい分解する。",
+      lines: [
+        "……直しといた。",
+        "{n}、それ説明書いらない",
+        "……（バイクいじってる）",
+        "口より手を動かせ",
+        "壊れてたら分解する。それだけ"
+      ],
+      manual: ["しつこく質問すると消える", "自由を奪うと逃走する", "困ったときは黙って助けてくれる"]
+    },
+    ISFP: {
+      title: "冒険家",
+      nickname: "エモの民",
+      color: "#b48ae0",
+      accessory: "beret",
+      face: "soft",
+      bestMatches: ["ENFJ", "ESFJ"],
+      worstMatch: "ENTJ",
+      description: "感性で生きるエモの民。夕焼けだけで泣ける。",
+      lines: [
+        "この夕焼け、エモくない…？",
+        "{n}、いまの空気撮りたい",
+        "好きなものだけ見て生きたい",
+        "言葉にできない気持ちがある",
+        "争いはやめよ…？"
+      ],
+      manual: ["否定せずに雰囲気を褒める", "急かすと固まる", "気づいたら部屋が作品になってる"]
+    },
+    ESTP: {
+      title: "起業家",
+      nickname: "とりあえずやってみる",
+      color: "#ff3d2e",
+      accessory: "shades",
+      face: "grin",
+      bestMatches: ["ISFJ", "ISTJ"],
+      worstMatch: "INFJ",
+      description: "考える前に飛ぶ人。説明書は読まずに燃やす。",
+      lines: [
+        "考えるな、飛べ。",
+        "{n}、いまからスカイダイビングな",
+        "説明書？燃やした",
+        "退屈は死。",
+        "やってから考える"
+      ],
+      manual: ["長い説明は聞いてない", "刺激を与え続けると機嫌がいい", "ケガには気をつけてあげて"]
+    },
+    ESFP: {
+      title: "エンターテイナー",
+      nickname: "歩くパリピ",
+      color: "#e8318a",
+      accessory: "party",
+      face: "open",
+      bestMatches: ["ISFJ", "ISTJ"],
+      worstMatch: "INTJ",
+      description: "人生ずっとフェスの歩くパリピ。主役はわたし。",
+      lines: [
+        "ウェーイ！主役わたし！",
+        "{n}、今夜も踊るよね？",
+        "人生ずっとフェス",
+        "この瞬間を生きてる！",
+        "写真撮ろ！盛れるやつ！"
+      ],
+      manual: ["注目されると元気100倍", "お金の管理は誰かがしてあげて", "落ち込んでも一晩で復活"]
+    }
+  };
+
+  // src/scripts/core/storage.js
+  var GAME_KEY = "omaesei_v2";
+  var COLLECTION_KEY = "omaesei_g2";
+  var LEGACY_DEX_KEY = "omaesei_dex";
+  var GAME_VERSION = 3;
+  function readJson(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch (error) {
+      return null;
+    }
+  }
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+    }
+  }
+  function removeKey(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (error) {
+    }
+  }
+  var LEGACY_GAME_FIELDS = {
+    name: "ownerName",
+    gen: "generation",
+    base: "petBaseName",
+    pname: "petName",
+    parent: "parentType",
+    mode: "timeMode",
+    speed: "timeScale",
+    t: "clock",
+    lf: "lastFedAt",
+    lw: "lastWateredAt",
+    lb: "lastBathedAt",
+    ls: "lastSleptAt",
+    meals: "recentMeals",
+    st: "stress",
+    ax: "axisScores",
+    nextEv: "nextEventAt",
+    pend: "pendingEvent",
+    pendAt: "pendingSince",
+    used: "usedEvents",
+    stage: "stage",
+    type: "mbtiType",
+    dead: "deathCause",
+    real: "savedAt",
+    lastTalk: "lastTalkAt",
+    nextIdle: "nextIdleLineAt",
+    seed: "tieBreakSeed",
+    ign: "ignoredCount",
+    phone: "phoneAddiction",
+    spoil: "spoiledLevel",
+    log: "history",
+    stats: "stats",
+    dz: "dangerNotified",
+    st80: "lastStressLogAt",
+    nextHap: "nextHappeningAt"
+  };
+  function migrateGame(saved) {
+    if (!saved) return null;
+    if (saved.version === GAME_VERSION) return saved;
+    if (saved.v !== 2) return null;
+    const game = { version: GAME_VERSION };
+    for (const [oldKey, newKey] of Object.entries(LEGACY_GAME_FIELDS)) {
+      if (oldKey in saved) game[newKey] = saved[oldKey];
+    }
+    game.history = (saved.log || []).map((entry) => ({
+      at: entry.t,
+      text: entry.txt,
+      severity: entry.sev,
+      letters: entry.l
+    }));
+    if (saved.stats) {
+      game.stats = { lateNightCare: saved.stats.night, gachaPulls: saved.stats.gacha };
+    }
+    return game;
+  }
+  function migrateCollection(saved) {
+    if (!saved || !("dex" in saved || "deaths" in saved || "skin" in saved)) return saved;
+    const renamed = {
+      dex: "discoveredTypes",
+      deaths: "discoveredDeaths",
+      ach: "achievements",
+      skin: "shellSkin",
+      mute: "muted",
+      vib: "vibration",
+      dev: "developerMode"
+    };
+    const collection = {};
+    for (const [key, value] of Object.entries(saved)) collection[renamed[key] || key] = value;
+    return collection;
+  }
+  function loadGame() {
+    return migrateGame(readJson(GAME_KEY));
+  }
+  function writeGame(game) {
+    writeJson(GAME_KEY, game);
+  }
+  function deleteGame() {
+    removeKey(GAME_KEY);
+  }
+  function loadCollection(knownTypes) {
+    const defaults = {
+      discoveredTypes: [],
+      discoveredDeaths: [],
+      achievements: [],
+      shellSkin: "pink",
+      muted: false,
+      vibration: true,
+      developerMode: false
+    };
+    const collection = Object.assign(defaults, migrateCollection(readJson(COLLECTION_KEY)) || {});
+    (readJson(LEGACY_DEX_KEY) || []).forEach((type) => {
+      if (knownTypes[type] && !collection.discoveredTypes.includes(type)) {
+        collection.discoveredTypes.push(type);
+      }
+    });
+    return collection;
+  }
+  function writeCollection(collection) {
+    writeJson(COLLECTION_KEY, collection);
+  }
+  function deleteEverything() {
+    removeKey(GAME_KEY);
+    removeKey(COLLECTION_KEY);
+  }
+
+  // src/scripts/core/utils.js
+  function findElement(selector, root = document) {
+    return root.querySelector(selector);
+  }
+  function escapeHtml(value) {
+    const replacements = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return String(value).replace(/[&<>"']/g, (character) => replacements[character]);
+  }
+  function randomItem(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+  function padTwoDigits(number) {
+    return String(number).padStart(2, "0");
+  }
+  function nowMs() {
+    return performance.now();
+  }
+
+  // src/scripts/core/state.js
+  var state = {
+    game: loadGame(),
+    collection: loadCollection(TYPES)
+  };
+  var ui = {
+    /** シートが開いているか */
+    dialogOpen: false,
+    /** 開いているシートが時間を止めるものか（選択肢・会話・演出中など） */
+    dialogPausesTime: false,
+    /** タイトル画面が開いているか（開いている間は時間が止まる） */
+    introOpen: false,
+    /** 吹き出しに出しているセリフと、消える時刻 */
+    speechText: "",
+    speechUntil: 0,
+    /** 「ねる」を押したあと、寝顔を見せておく時刻 */
+    sleepAnimationUntil: 0,
+    /** 通知を消すタイマー */
+    notificationTimer: 0,
+    /** 留守中の時間をまとめて進めている最中か（このあいだは通知や音を出さない） */
+    fastForwarding: false,
+    /** まとめて進めている間に起きた出来事（留守中レポート用）。記録しないときは null */
+    awayEvents: null,
+    /** 進化などで時間を進めるのを途中でやめる合図 */
+    stopAdvancing: false,
+    /** まとめて進めている間に進化したので、終わったら進化演出を出す */
+    evolutionPending: false,
+    /** メインループ用：前のフレームの時刻、最後に描いた時刻、最後に保存した時刻 */
+    lastFrameAt: nowMs(),
+    lastRenderAt: 0,
+    lastSaveAt: 0,
+    /** アプリが裏に回った時刻（戻ってきたときに留守中の時間を計算する） */
+    hiddenAt: 0,
+    /** 描き直しを減らすため、前回描いた内容を覚えておく */
+    drawnPetKey: "",
+    drawnPeriod: "",
+    drawnBubbleKey: ""
+  };
+  function saveGame() {
+    if (state.game) {
+      state.game.savedAt = Date.now();
+      writeGame(state.game);
+    }
+  }
+  function saveCollection() {
+    writeCollection(state.collection);
+  }
+  function withOwnerName(text) {
+    return String(text).replace(/\{n\}/g, state.game ? state.game.ownerName : "おまえ");
+  }
+
+  // src/scripts/audio.js
+  var audioContext = null;
+  function beep(frequency, duration, options = {}) {
+    if (!audioContext) return;
+    const startAt = audioContext.currentTime + (options.at || 0);
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = options.type || "square";
+    oscillator.frequency.setValueAtTime(frequency, startAt);
+    if (options.to) oscillator.frequency.exponentialRampToValueAtTime(options.to, startAt + duration);
+    gain.gain.setValueAtTime(1e-4, startAt);
+    gain.gain.exponentialRampToValueAtTime(options.volume || 0.06, startAt + 0.012);
+    gain.gain.exponentialRampToValueAtTime(1e-4, startAt + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + duration + 0.03);
+  }
+  var SOUNDS = {
+    tap: () => beep(1046, 0.035, { volume: 0.035 }),
+    select: () => {
+      beep(660, 0.06);
+      beep(990, 0.09, { at: 0.06 });
+    },
+    eat: () => {
+      beep(520, 0.06);
+      beep(390, 0.06, { at: 0.09 });
+      beep(520, 0.07, { at: 0.18 });
+    },
+    drink: () => beep(280, 0.2, { to: 900, type: "triangle", volume: 0.09 }),
+    bath: () => {
+      [0, 1, 2, 3].forEach((i) => beep(700 + i * 180, 0.06, { at: i * 0.06, type: "triangle" }));
+    },
+    sleep: () => {
+      [660, 550, 440].forEach(
+        (frequency, i) => beep(frequency, 0.15, { at: i * 0.15, type: "triangle" })
+      );
+    },
+    alert: () => {
+      beep(1320, 0.07);
+      beep(1320, 0.07, { at: 0.12 });
+    },
+    warn: () => beep(150, 0.28, { type: "sawtooth", volume: 0.05 }),
+    pop: () => beep(1200, 0.05, { to: 1800, volume: 0.04 }),
+    refuse: () => {
+      beep(220, 0.1);
+      beep(160, 0.16, { at: 0.1 });
+    },
+    /** しゃべっている風のランダムな短い音 */
+    voice: () => {
+      for (let i = 0; i < 5; i++) {
+        beep(500 + Math.random() * 500, 0.04, { at: i * 0.06, volume: 0.04 });
+      }
+    },
+    achievement: () => {
+      [784, 988, 1175, 1568].forEach((frequency, i) => beep(frequency, 0.1, { at: i * 0.07 }));
+    },
+    evolve: () => {
+      [523, 659, 784, 1047, 784, 1047].forEach(
+        (frequency, i) => beep(frequency, 0.16, { at: i * 0.13 })
+      );
+      [523, 659, 784, 1047].forEach((frequency) => beep(frequency, 1, { at: 0.82, volume: 0.04 }));
+    },
+    /** 少しずらした2音を重ねて、わざと不協和音にしている */
+    death: () => {
+      [
+        [220, 233],
+        [196, 208],
+        [147, 156]
+      ].forEach(([low, high], i) => {
+        beep(low, 0.42, { at: i * 0.4, type: "sawtooth", volume: 0.045 });
+        beep(high, 0.42, { at: i * 0.4, type: "sawtooth", volume: 0.045 });
+      });
+    },
+    reelTick: () => beep(1800, 0.025, { volume: 0.03 }),
+    reelStop: () => {
+      beep(1319, 0.09, { volume: 0.07 });
+      beep(1760, 0.12, { at: 0.07, volume: 0.06 });
+    },
+    explosion: () => {
+      beep(90, 0.6, { to: 40, type: "sawtooth", volume: 0.16 });
+      [0, 0.08, 0.16].forEach(
+        (at) => beep(400 + Math.random() * 400, 0.08, { at, to: 100, volume: 0.05 })
+      );
+    },
+    surprise: () => {
+      beep(500, 0.12, { to: 900, type: "sine", volume: 0.07 });
+      beep(900, 0.12, { at: 0.14, to: 500, type: "sine", volume: 0.07 });
+    },
+    boing: () => beep(300, 0.25, { to: 700, type: "sine", volume: 0.09 })
+  };
+  function unlockAudio() {
+    try {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioContext = new AudioContextClass();
+      }
+      if (audioContext && audioContext.state === "suspended") audioContext.resume();
+    } catch (error) {
+    }
+  }
+  function playSound(name) {
+    if (state.collection.muted || !audioContext || audioContext.state !== "running") return;
+    SOUNDS[name]();
+  }
+  function vibrate(pattern) {
+    if (state.collection.vibration) {
+      try {
+        navigator.vibrate && navigator.vibrate(pattern);
+      } catch (error) {
+      }
+    }
+  }
+
+  // src/scripts/core/personality.js
+  var AXES = [
+    ["E", "I"],
+    ["S", "N"],
+    ["T", "F"],
+    ["J", "P"]
+  ];
+  var LETTER_TO_AXIS = {
+    E: ["E", 1],
+    I: ["E", -1],
+    S: ["S", 1],
+    N: ["S", -1],
+    T: ["T", 1],
+    F: ["T", -1],
+    J: ["J", 1],
+    P: ["J", -1]
+  };
+  function applyLetters(letters, weight = 1) {
+    for (const letter of letters) {
+      const [axis, direction] = LETTER_TO_AXIS[letter];
+      state.game.axisScores[axis] += direction * weight;
+    }
+  }
+  function mbtiCode() {
+    const game = state.game;
+    const tieBits = Math.floor(game.tieBreakSeed * 16);
+    return AXES.map(([plus, minus], index) => {
+      const score = game.axisScores[plus];
+      if (score > 0) return plus;
+      if (score < 0) return minus;
+      return tieBits >> index & 1 ? plus : minus;
+    }).join("");
+  }
+  function personalityHint() {
+    return AXES.map(([plus, minus]) => {
+      const score = state.game.axisScores[plus];
+      if (score >= 3) return plus;
+      if (score <= -3) return minus;
+      return "?";
+    }).join("");
+  }
+  function dominantLetter() {
+    let best = "E";
+    let bestStrength = -1;
+    for (const [plus, minus] of AXES) {
+      const score = state.game.axisScores[plus];
+      if (Math.abs(score) > bestStrength) {
+        bestStrength = Math.abs(score);
+        best = score >= 0 ? plus : minus;
+      }
+    }
+    return best;
+  }
+  function highlightReasons(type) {
+    const typeLetters = new Set(type || "");
+    const picked = [];
+    state.game.history.map((entry) => {
+      const matching = entry.letters ? [...entry.letters].filter((letter) => typeLetters.has(letter)).length : 0;
+      return { entry, score: entry.severity + matching * 2.2 };
+    }).filter((item) => item.score >= 2).sort((a, b) => b.score - a.score).forEach((item) => {
+      const alreadyPicked = picked.some((entry) => entry.text === item.entry.text);
+      if (picked.length < 3 && !alreadyPicked) picked.push(item.entry);
+    });
+    const fillers = [
+      "わりと普通に育てられた（つまらない）",
+      "特に事件はなかった",
+      "平和すぎて逆に怖い"
+    ];
+    while (picked.length < 3) picked.push({ at: state.game.clock, text: fillers[picked.length] });
+    return picked;
+  }
+  function worstHistoryEntry() {
+    return state.game.history.filter((entry) => entry.severity >= 3).sort((a, b) => b.severity - a.severity)[0] || null;
+  }
+
+  // src/scripts/art/pet.js
+  function mixColors(color1, color2, ratio) {
+    const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const rgb1 = toRgb(color1);
+    const rgb2 = toRgb(color2);
+    return "#" + rgb1.map(
+      (value, i) => Math.round(value + (rgb2[i] - value) * ratio).toString(16).padStart(2, "0")
+    ).join("");
+  }
+  var MOUTHS = {
+    flat: '<path d="M92 141h16"/>',
+    smug: '<path d="M89 140q12 7 23-5"/>',
+    grin: '<path d="M84 136q16 19 32 0z" fill="#222"/>',
+    soft: '<path d="M94 138q6 6 12 0"/>',
+    open: '<ellipse cx="100" cy="142" rx="7" ry="9" fill="#222"/>',
+    sad: '<path d="M90 145q10-9 20 0"/>'
+  };
+  var SPARKLE_PATH = "M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z";
+  var ACCESSORIES = {
+    glasses: '<g fill="none" stroke="#222" stroke-width="4"><circle cx="80" cy="118" r="15"/><circle cx="120" cy="118" r="15"/><path d="M95 118h10"/></g>',
+    shades: '<rect x="62" y="107" width="34" height="20" rx="7" fill="#111"/><rect x="104" y="107" width="34" height="20" rx="7" fill="#111"/><path d="M96 113h8" stroke="#111" stroke-width="4"/><path d="M68 111h10" stroke="#fff" stroke-width="3" opacity=".6"/>',
+    crown: '<path d="M70 64L74 32L87 50L100 26L113 50L126 32L130 64Z" fill="#ffd21a" stroke="#b8860b" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="52" r="5" fill="#e03a3a"/>',
+    ahoge: '<path d="M100 58C94 38 118 36 108 18" stroke="rgba(0,0,0,.55)" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    horns: '<path d="M66 74L58 40L84 62ZM134 74L142 40L116 62Z" fill="#b71c1c"/>',
+    halo: '<ellipse cx="100" cy="36" rx="30" ry="8" fill="none" stroke="#ffd21a" stroke-width="5"/>',
+    flower: '<g transform="translate(142 66)">' + [0, 72, 144, 216, 288].map((angle) => `<circle cx="0" cy="-9" r="7" fill="#fff" transform="rotate(${angle})"/>`).join("") + '<circle r="6" fill="#ffd21a"/></g>',
+    star: '<path transform="translate(142 58) scale(1.7)" d="M0-10L2.9-4 9.5-3.1 4.7 1.5 5.9 8.1 0 5-5.9 8.1-4.7 1.5-9.5-3.1-2.9-4Z" fill="#ffd21a" stroke="#b8860b" stroke-width="1.2"/>',
+    sparkle: [
+      [34, 72, 1.3],
+      [168, 84, 1],
+      [152, 38, 1.5]
+    ].map(
+      ([x, y, scale]) => `<path d="${SPARKLE_PATH}" transform="translate(${x} ${y}) scale(${scale})" fill="#fff" stroke="#ffb31a" stroke-width="1.5"/>`
+    ).join(""),
+    tie: '<path d="M94 152h12l-2 6h-8zM96 158h8l6 16-10 7-10-7z" fill="#c62828"/>',
+    bandana: '<path d="M50 88C66 50 134 50 150 88Z" fill="#d93838"/><g fill="#fff"><circle cx="80" cy="72" r="3"/><circle cx="100" cy="64" r="3"/><circle cx="120" cy="72" r="3"/></g><path d="M148 84l16-6-6 16z" fill="#d93838"/>',
+    headband: '<rect x="32" y="84" width="136" height="13" rx="6" fill="#fff" stroke="#d93838" stroke-width="3"/><circle cx="100" cy="90.5" r="5" fill="#d93838"/>',
+    phone: '<rect x="150" y="118" width="26" height="42" rx="5" fill="#222"/><rect x="154" y="123" width="18" height="28" rx="2" fill="#7fd3ff"/>',
+    cap: '<path d="M58 84C60 46 140 46 142 84Z" fill="#333"/><path d="M118 80h46q6 6-4 9h-42z" fill="#222"/>',
+    beret: '<ellipse cx="94" cy="62" rx="46" ry="14" fill="#b22222" transform="rotate(-10 94 62)"/><circle cx="96" cy="47" r="4" fill="#b22222"/>',
+    party: '<path d="M82 64L104 8L126 64Z" fill="#ffd21a"/><path d="M90 44l26 8M96 28l14 5" stroke="#2b50ff" stroke-width="5"/><circle cx="104" cy="8" r="7" fill="#2b50ff"/>'
+  };
+  var gradientCounter = 0;
+  function petSvg(color, accessory, face, options = {}) {
+    const stage = options.stage ?? 2;
+    const eyes = options.sleep ? '<path d="M70 118q10 8 20 0M110 118q10 8 20 0" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>' : stage === 0 ? '<circle cx="80" cy="118" r="4" fill="#222"/><circle cx="120" cy="118" r="4" fill="#222"/>' : '<circle cx="80" cy="118" r="7" fill="#222"/><circle cx="120" cy="118" r="7" fill="#222"/><circle cx="82.5" cy="115" r="2.4" fill="#fff"/><circle cx="122.5" cy="115" r="2.4" fill="#fff"/>';
+    const mouthShape = MOUTHS[options.sleep ? "flat" : face] || MOUTHS.flat;
+    const mouth = `<g stroke="#222" stroke-width="4" fill="none" stroke-linecap="round">${mouthShape}</g>`;
+    const cheeks = stage > 0 ? '<ellipse cx="64" cy="134" rx="9" ry="5" fill="#ff7aa8" opacity=".55"/><ellipse cx="136" cy="134" rx="9" ry="5" fill="#ff7aa8" opacity=".55"/>' : "";
+    const dirt = options.dirty ? '<g fill="#6b8f3a" opacity=".85"><circle cx="58" cy="150" r="7"/><circle cx="140" cy="100" r="5"/><circle cx="120" cy="160" r="6"/><circle cx="72" cy="88" r="4"/></g><g stroke="#6b8f3a" stroke-width="3" fill="none" opacity=".8"><path d="M60 50q-6-8 0-16t0-16"/><path d="M140 50q6-8 0-16t0-16"/></g>' : "";
+    const accessoryShape = stage === 2 && ACCESSORIES[accessory] ? ACCESSORIES[accessory] : "";
+    const gradientId = "cg" + ++gradientCounter;
+    const lightColor = mixColors(color, "#ffffff", 0.55);
+    const darkColor = mixColors(color, "#2a1438", 0.22);
+    return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse class="sh" cx="100" cy="183" rx="64" ry="9" fill="rgba(60,20,60,.16)"/><g class="bd"><defs><radialGradient id="${gradientId}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${lightColor}"/><stop offset=".55" stop-color="${color}"/><stop offset="1" stop-color="${darkColor}"/></radialGradient></defs><path d="M28 146C28 92 58 56 100 56C142 56 172 92 172 146C172 168 142 176 100 176C58 176 28 168 28 146Z" fill="url(#${gradientId})"/><ellipse cx="70" cy="84" rx="20" ry="11" fill="#fff" opacity=".6" transform="rotate(-28 70 84)"/><circle cx="96" cy="70" r="4" fill="#fff" opacity=".65"/>${cheeks}${eyes}${mouth}${dirt}${accessoryShape}</g></svg>`;
+  }
+  var TOMB_SVG = '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="100" cy="182" rx="70" ry="9" fill="rgba(0,0,0,.2)"/><defs><radialGradient id="tbg" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#e6e8ec"/><stop offset=".6" stop-color="#a9aeb6"/><stop offset="1" stop-color="#7f858f"/></radialGradient></defs><path d="M52 180V86a48 48 0 0 1 96 0v94Z" fill="url(#tbg)"/><ellipse cx="78" cy="72" rx="13" ry="7" fill="#fff" opacity=".6" transform="rotate(-30 78 72)"/><text x="100" y="118" text-anchor="middle" font-size="26" font-family="DotGothic16,monospace" fill="#333">R.I.P</text><path d="M80 140h40M100 128v26" stroke="#555" stroke-width="5"/><g fill="#7cc46b"><rect x="44" y="172" width="10" height="8"/><rect x="146" y="170" width="8" height="10"/></g></svg>';
+  var BABY_COLOR = "#f4f4f0";
+  function currentLook() {
+    const game = state.game;
+    if (game.stage === 2) {
+      const type = TYPES[game.mbtiType];
+      return [type.color, type.accessory, game.stress > 70 ? "sad" : type.face];
+    }
+    if (game.stage === 1) {
+      return [
+        mixColors(BABY_COLOR, TYPES[mbtiCode()].color, 0.38),
+        null,
+        game.stress > 60 ? "sad" : "soft"
+      ];
+    }
+    return [BABY_COLOR, null, game.stress > 60 ? "sad" : "flat"];
+  }
+
+  // src/scripts/data/collection.js
+  var SKINS = {
+    pink: {
+      label: "バブルガムピンク",
+      swatch: "#ff4d8d"
+    },
+    skeleton: {
+      label: "スケルトンパープル",
+      swatch: "rgba(140,92,230,.7)"
+    },
+    gal: {
+      label: "平成ギャルシルバー",
+      swatch: "linear-gradient(135deg,#f6f7fb,#9aa1b2,#e9ebf1)"
+    },
+    neon: {
+      label: "サイバーネオン",
+      swatch: "#0c0b18;box-shadow:0 0 0 2px #5ff6ff,0 0 8px #ff2fd0"
+    },
+    gold: {
+      label: "黄金",
+      swatch: "linear-gradient(140deg,#ffe58a,#d9a514,#fff1b0)",
+      unlockAt: 8
+    }
+  };
+  var ACHIEVEMENTS = {
+    evo1: {
+      title: "はじめての進化",
+      description: "7日間生き延びさせた"
+    },
+    dex4: {
+      title: "性格コレクター",
+      description: "図鑑4種"
+    },
+    dex8: {
+      title: "性格マニア",
+      description: "図鑑8種。黄金シェル解放"
+    },
+    dex16: {
+      title: "全人格制覇",
+      description: "16タイプコンプリート"
+    },
+    death1: {
+      title: "はじめての死",
+      description: "1回死なせた"
+    },
+    hidden: {
+      title: "闇を見た",
+      description: "隠し死因を発見"
+    },
+    deathall: {
+      title: "死因コンプリート",
+      description: "9種の死因すべて"
+    },
+    clutch: {
+      title: "ギリ生存",
+      description: "残り30分以内にお世話"
+    },
+    night5: {
+      title: "深夜の住人",
+      description: "深夜に5回お世話"
+    },
+    gacha10: {
+      title: "ガチャ廃人",
+      description: "ガチャを10回引かせた"
+    },
+    ign3: {
+      title: "既読無視の達人",
+      description: "3回連続で既読無視"
+    },
+    gen2: {
+      title: "二世誕生",
+      description: "2世代目を進化させた"
+    },
+    compat: {
+      title: "相性厨",
+      description: "相性診断をした"
+    },
+    share: {
+      title: "拡散希望",
+      description: "シェア画像をつくった"
+    }
+  };
+
+  // src/scripts/data/deaths.js
+  var DEATHS = {
+    food: {
+      title: "餓死。お前のせい。",
+      description: "24時間ごはんをもらえず、最後は自分の影を食べようとしていました。"
+    },
+    water: {
+      title: "干からびてスルメになった",
+      description: "24時間おみずをもらえず、香ばしいおつまみになりました。"
+    },
+    bath: {
+      title: "カビが生えて胞子になった",
+      description: "72時間おふろに入れず、全身からキノコが生えて風に乗って旅立ちました。"
+    },
+    sleep: {
+      title: "寝不足で魂がログアウトした",
+      description: "48時間一睡もさせてもらえず、口から魂が抜けていきました。"
+    },
+    stress: {
+      title: "ストレスで爆発四散",
+      description: "メンタルゲージが限界突破。かけらが部屋中に散らばっています。"
+    },
+    burst: {
+      title: "食べすぎて破裂",
+      description: "2時間に3回もごはんを詰め込まれ、パァンと弾けました。"
+    },
+    ghost: {
+      title: "既読無視されすぎて消滅",
+      description: "話しかけても無視され続け、存在ごとフェードアウトしました。"
+    },
+    phone: {
+      title: "SNSの反応が気になりすぎてスマホ依存死",
+      description: "通知を待ち続けた結果、スマホと一体化しました。最後の言葉は「いいね来た？」。",
+      hidden: true
+    },
+    neet: {
+      title: "甘やかしすぎてニート化",
+      description: "甘いものと遊びだけ与えられ、布団から一生出てこなくなりました。実質ゲームオーバー。",
+      hidden: true
+    }
+  };
+  var DANGER_MESSAGES = {
+    food: "おなかすいて動けない…あと3時間で餓死する",
+    water: "のどカラカラ…あと3時間でスルメになる",
+    bath: "なんか生えてきた…あと3時間で胞子になる",
+    sleep: "意識が…あと3時間で魂が抜ける"
+  };
+
+  // src/scripts/data/events.js
+  var EVENTS = [
+    {
+      question: "最近映画見てないなぁ…どんなのが{n}のおすすめ？",
+      choices: [
+        {
+          label: "みんなでワイワイ観るアクション！",
+          letters: "E"
+        },
+        {
+          label: "ひとりで考察する難解なやつ",
+          letters: "I"
+        },
+        {
+          label: "泣けるヒューマンドラマ",
+          letters: "F"
+        },
+        {
+          label: "伏線回収が論理的なミステリー",
+          letters: "T"
+        }
+      ]
+    },
+    {
+      question: "旅行いくなら、どっち派？",
+      choices: [
+        {
+          label: "分刻みのしおりを作る",
+          letters: "J"
+        },
+        {
+          label: "ノープランで現地のノリ",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "友達2人がケンカしてる…どうしよ",
+      choices: [
+        {
+          label: "どっちが正しいか事実を整理しな",
+          letters: "T"
+        },
+        {
+          label: "まず2人の気持ちを聞いてあげて",
+          letters: "F"
+        }
+      ]
+    },
+    {
+      question: "休みの日、なにしてたい？",
+      choices: [
+        {
+          label: "人に会いまくる",
+          letters: "E"
+        },
+        {
+          label: "布団と一体化する",
+          letters: "I"
+        }
+      ]
+    },
+    {
+      question: "あの雲、なにに見える？",
+      choices: [
+        {
+          label: "ただの積乱雲",
+          letters: "S"
+        },
+        {
+          label: "宇宙クジラの卵",
+          letters: "N"
+        }
+      ]
+    },
+    {
+      question: "宿題の締め切り、明日なんだけど…",
+      choices: [
+        {
+          label: "え、もう終わってるでしょ？",
+          letters: "J"
+        },
+        {
+          label: "今夜から本気出せばいける",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "告白されたら、どう決める？",
+      choices: [
+        {
+          label: "メリデメ表を作る",
+          letters: "T"
+        },
+        {
+          label: "ときめいたら即OK",
+          letters: "F"
+        }
+      ]
+    },
+    {
+      question: "新しいゲーム買った！まず何する？",
+      choices: [
+        {
+          label: "説明書を全部読む",
+          letters: "SJ"
+        },
+        {
+          label: "説明書？捨てた",
+          letters: "NP"
+        }
+      ]
+    },
+    {
+      question: "パーティ誘われた…行くべき？",
+      choices: [
+        {
+          label: "行け。主役になれ",
+          letters: "E"
+        },
+        {
+          label: "体調不良ってことにしな",
+          letters: "I"
+        }
+      ]
+    },
+    {
+      question: "将来なにになったらいいと思う？",
+      choices: [
+        {
+          label: "安定の公務員",
+          letters: "SJ"
+        },
+        {
+          label: "宇宙で起業",
+          letters: "NE"
+        }
+      ]
+    },
+    {
+      question: "道で泣いてる人がいた…",
+      choices: [
+        {
+          label: "すぐ声かけてハンカチ渡しな",
+          letters: "FE"
+        },
+        {
+          label: "まず状況を観察しな",
+          letters: "TI"
+        }
+      ]
+    },
+    {
+      question: "部屋、めっちゃ散らかってきた",
+      choices: [
+        {
+          label: "今すぐラベリング収納",
+          letters: "J"
+        },
+        {
+          label: "散らかってる方が落ち着く",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "{n}って占い信じる？",
+      choices: [
+        {
+          label: "統計的に意味ない",
+          letters: "TS"
+        },
+        {
+          label: "運命ってあると思う",
+          letters: "FN"
+        }
+      ]
+    },
+    {
+      question: "グループLINEが未読100件…",
+      choices: [
+        {
+          label: "全部読んでスタンプ返す",
+          letters: "EF"
+        },
+        {
+          label: "通知オフ。それが答え",
+          letters: "IT"
+        }
+      ]
+    },
+    {
+      question: "昨日見た夢の話していい？",
+      choices: [
+        {
+          label: "聞く聞く！一緒に考察しよ",
+          letters: "N"
+        },
+        {
+          label: "夢より今日の晩ごはんの話しよ",
+          letters: "S"
+        }
+      ]
+    },
+    {
+      question: "ルールって破るためにある？",
+      choices: [
+        {
+          label: "ルールは守るためにある",
+          letters: "JS"
+        },
+        {
+          label: "バレなきゃセーフ",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "インスタのストーリー、毎日上げるべき？",
+      choices: [
+        {
+          label: "毎日上げて存在証明",
+          letters: "E"
+        },
+        {
+          label: "親しい友達限定で月1",
+          letters: "I"
+        },
+        {
+          label: "ストーリーで哲学を語る",
+          letters: "N"
+        }
+      ]
+    },
+    {
+      question: "「MBTIなに？」って聞かれたらどうする？",
+      choices: [
+        {
+          label: "当たってるよね〜って盛り上がる",
+          letters: "EF"
+        },
+        {
+          label: "16分類で人間測れる？ってマジレス",
+          letters: "TN"
+        },
+        {
+          label: "まだ確定してない（ガチ）",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "バイトのシフト、急に代わってって言われた",
+      choices: [
+        {
+          label: "予定崩れるから断る",
+          letters: "J"
+        },
+        {
+          label: "困ってるなら代わる",
+          letters: "F"
+        },
+        {
+          label: "時給上がるなら考える",
+          letters: "T"
+        }
+      ]
+    },
+    {
+      question: "推しの熱愛報道が出た…",
+      choices: [
+        {
+          label: "推しの幸せが私の幸せ",
+          letters: "F"
+        },
+        {
+          label: "ソース確認するまで信じない",
+          letters: "TS"
+        },
+        {
+          label: "担降りして新しい沼へ",
+          letters: "NP"
+        }
+      ]
+    },
+    {
+      question: "深夜2時、テンションおかしくなってきた",
+      choices: [
+        {
+          label: "今から友達と通話する",
+          letters: "EP"
+        },
+        {
+          label: "寝ろ。明日に響く",
+          letters: "J"
+        },
+        {
+          label: "謎のポエムを書き始める",
+          letters: "NF"
+        }
+      ]
+    },
+    {
+      question: "好きな人のストーリーに足跡つけちゃった",
+      choices: [
+        {
+          label: "むしろリアクション送る",
+          letters: "E"
+        },
+        {
+          label: "一旦スマホを投げる",
+          letters: "I"
+        },
+        {
+          label: "偶然を装う理論を組み立てる",
+          letters: "TN"
+        }
+      ]
+    },
+    {
+      question: "TikTokで流れてきたダンス、踊る？",
+      choices: [
+        {
+          label: "撮って即投稿",
+          letters: "EP"
+        },
+        {
+          label: "完璧になるまで練習してから",
+          letters: "JS"
+        },
+        {
+          label: "踊らない。見る専",
+          letters: "I"
+        }
+      ]
+    },
+    {
+      question: "バイト先の店長が理不尽すぎる",
+      choices: [
+        {
+          label: "証拠を集めて論破",
+          letters: "TJ"
+        },
+        {
+          label: "同僚と愚痴大会",
+          letters: "EF"
+        },
+        {
+          label: "何も言わずにバックれる",
+          letters: "IP"
+        }
+      ]
+    },
+    {
+      question: "卒業旅行どこ行く？",
+      choices: [
+        {
+          label: "王道のハワイ",
+          letters: "S"
+        },
+        {
+          label: "誰も知らない島",
+          letters: "N"
+        },
+        {
+          label: "行き先はくじ引き",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "誕生日プレゼント、何がうれしい？",
+      choices: [
+        {
+          label: "実用的なもの",
+          letters: "ST"
+        },
+        {
+          label: "手紙がいちばん",
+          letters: "F"
+        },
+        {
+          label: "サプライズならなんでも",
+          letters: "NP"
+        }
+      ]
+    },
+    {
+      question: "BeRealの通知きた！",
+      choices: [
+        {
+          label: "2分以内に即撮る",
+          letters: "EJ"
+        },
+        {
+          label: "盛れるまで粘る",
+          letters: "P"
+        },
+        {
+          label: "通知オフにしてる",
+          letters: "I"
+        }
+      ]
+    },
+    {
+      question: "恋人に求めるものは？",
+      choices: [
+        {
+          label: "話が論理的",
+          letters: "T"
+        },
+        {
+          label: "価値観の一致",
+          letters: "FN"
+        },
+        {
+          label: "一緒にいて楽しい",
+          letters: "EP"
+        }
+      ]
+    },
+    {
+      question: "レポートのテーマが決まんない",
+      choices: [
+        {
+          label: "AIに聞いて効率よく",
+          letters: "TS"
+        },
+        {
+          label: "自分が気になることを掘る",
+          letters: "N"
+        },
+        {
+          label: "締め切り直前に降ってくる",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "友達が髪切ってきた！なんて言う？",
+      choices: [
+        {
+          label: "似合う！天才！",
+          letters: "FE"
+        },
+        {
+          label: "前の方がよかったって正直に",
+          letters: "T"
+        },
+        {
+          label: "え、切った？（気づかない）",
+          letters: "SI"
+        }
+      ]
+    },
+    {
+      question: "初対面の人と2人きりになった…",
+      choices: [
+        {
+          label: "話題を振りまくる",
+          letters: "E"
+        },
+        {
+          label: "スマホを見て耐える",
+          letters: "I"
+        },
+        {
+          label: "相手を観察して分析する",
+          letters: "TI"
+        }
+      ]
+    },
+    {
+      question: "宝くじで3億当たったらどうする？",
+      choices: [
+        {
+          label: "全額インデックス投資",
+          letters: "TJ"
+        },
+        {
+          label: "とりあえず世界一周",
+          letters: "NP"
+        },
+        {
+          label: "家族と友達に配る",
+          letters: "F"
+        }
+      ]
+    },
+    {
+      question: "SNSで炎上してる人を見つけた",
+      choices: [
+        {
+          label: "引用で一言いう",
+          letters: "ET"
+        },
+        {
+          label: "そっと見守る",
+          letters: "IF"
+        },
+        {
+          label: "経緯を全部調べる",
+          letters: "NT"
+        }
+      ]
+    },
+    {
+      question: "カラオケで最初に歌う曲は？",
+      choices: [
+        {
+          label: "みんな知ってる定番",
+          letters: "SE"
+        },
+        {
+          label: "誰も知らない神曲",
+          letters: "NI"
+        },
+        {
+          label: "盛り上がるなら何でも",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "集合時間、何分前に着く？",
+      choices: [
+        {
+          label: "10分前行動が基本",
+          letters: "J"
+        },
+        {
+          label: "ジャストに滑り込む",
+          letters: "S"
+        },
+        {
+          label: "集合時間に「15分遅れる」と送る",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "推しのグッズ、いくつ買う？",
+      choices: [
+        {
+          label: "観賞用・保存用・布教用",
+          letters: "JS"
+        },
+        {
+          label: "目が合った分だけ",
+          letters: "PF"
+        },
+        {
+          label: "推しは心の中にいる",
+          letters: "NI"
+        }
+      ]
+    },
+    {
+      question: "失恋した友達になんて言う？",
+      choices: [
+        {
+          label: "次いこ次！",
+          letters: "ET"
+        },
+        {
+          label: "朝まで話聞くよ",
+          letters: "F"
+        },
+        {
+          label: "失恋ソングのプレイリスト送る",
+          letters: "NI"
+        }
+      ]
+    },
+    {
+      question: "バイト代入った！どうする？",
+      choices: [
+        {
+          label: "即、推しに課金",
+          letters: "PF"
+        },
+        {
+          label: "貯金と積立",
+          letters: "JT"
+        },
+        {
+          label: "友達とパーッと焼肉",
+          letters: "E"
+        }
+      ]
+    },
+    {
+      question: "今日のコーデ、決まらない",
+      choices: [
+        {
+          label: "毎日同じ服（制服化）",
+          letters: "SJ"
+        },
+        {
+          label: "気分で原宿系",
+          letters: "NP"
+        },
+        {
+          label: "流行りをチェックして合わせる",
+          letters: "ES"
+        }
+      ]
+    },
+    {
+      question: "AIに仕事奪われるってホント？",
+      choices: [
+        {
+          label: "AIを使う側になる",
+          letters: "TJ"
+        },
+        {
+          label: "人の気持ちは奪えない",
+          letters: "F"
+        },
+        {
+          label: "AIと友達になる",
+          letters: "NE"
+        }
+      ]
+    },
+    {
+      question: "既読スルーされて3時間たつ…",
+      choices: [
+        {
+          label: "追いLINEする",
+          letters: "E"
+        },
+        {
+          label: "何がいけなかったか分析する",
+          letters: "TI"
+        },
+        {
+          label: "布団でぴえんする",
+          letters: "F"
+        }
+      ]
+    },
+    {
+      question: "学校（会社）やめたい…",
+      choices: [
+        {
+          label: "辞める前に計画を立てな",
+          letters: "JT"
+        },
+        {
+          label: "気持ちが大事。休みな",
+          letters: "F"
+        },
+        {
+          label: "明日やめよう。今やめよう",
+          letters: "P"
+        }
+      ]
+    },
+    {
+      question: "MBTIの相性診断って信じる？",
+      choices: [
+        {
+          label: "ネタとして楽しむ",
+          letters: "EP"
+        },
+        {
+          label: "根拠ないよね",
+          letters: "T"
+        },
+        {
+          label: "ちょっと気にしちゃう",
+          letters: "F"
+        }
+      ]
+    },
+    {
+      question: "エモい写真撮りに行こ？",
+      choices: [
+        {
+          label: "フィルムカメラで夕焼け",
+          letters: "NF"
+        },
+        {
+          label: "スマホで十分でしょ",
+          letters: "ST"
+        },
+        {
+          label: "撮るより目に焼き付ける",
+          letters: "I"
+        }
+      ]
+    },
+    {
+      question: "誰かに見られてる気がする…",
+      choices: [
+        {
+          label: "気のせい。科学的に",
+          letters: "ST"
+        },
+        {
+          label: "前世の因縁かも",
+          letters: "NF"
+        },
+        {
+          label: "それ、私だよ",
+          letters: "E"
+        }
+      ]
+    }
+  ];
+  var HAPPENINGS = [
+    {
+      text: "勝手にスマホで謎のサプリをポチった",
+      letters: "P"
+    },
+    {
+      text: "鏡の自分にケンカを売って負けた",
+      letters: "ET"
+    },
+    {
+      text: "急に悟りを開いた（3秒で戻った）",
+      letters: "N"
+    },
+    {
+      text: "知らない人のストーリーに長文DMを送った",
+      letters: "EF"
+    },
+    {
+      text: "部屋の隅で哲学してた",
+      letters: "IN"
+    },
+    {
+      text: "冷蔵庫のプリンに名前を書いた",
+      letters: "J"
+    },
+    {
+      text: "UFOにさらわれかけて、丁寧に断った",
+      letters: "T"
+    },
+    {
+      text: "推しの夢を見て号泣した",
+      letters: "F"
+    },
+    {
+      text: "なぜか確定申告してた",
+      letters: "SJ"
+    },
+    {
+      text: "壁に向かってプレゼンしてた",
+      letters: "ET"
+    },
+    {
+      text: "観葉植物に人生相談してた",
+      letters: "IF"
+    },
+    {
+      text: "美容院を予約した（髪はない）",
+      letters: "P"
+    },
+    {
+      text: "自分のMBTIを3回診断し直した",
+      letters: "N"
+    },
+    {
+      text: "エアコンのリモコンと同盟を結んだ",
+      letters: "E"
+    }
+  ];
+
+  // src/scripts/data/lines.js
+  var REACTION_LINES = {
+    E: [
+      "ねえ聞いて！今の最高だった！",
+      "誰かに話したい〜！",
+      "次はみんなも呼ぼ！",
+      "テンション上がってきた"
+    ],
+    I: ["……悪くない", "ひとりの時間って大事", "静かでいいね", "……うん。"],
+    S: ["現実的によかった", "普通がいちばん", "手ごたえあり", "具体的に満足"],
+    N: [
+      "これ、何かの暗示かも",
+      "宇宙の真理に近づいた",
+      "次元がひとつ増えた気がする",
+      "意味を考えてた"
+    ],
+    T: ["合理的な選択だった", "コスパよし", "データ的に正解", "効率よかった"],
+    F: ["なんか…泣きそう", "{n}といると安心する", "みんな幸せならOK", "心があったかい"],
+    J: ["予定どおり", "チェックリスト完了", "計画の範囲内", "ルーティン達成"],
+    P: ["ノリでいけた", "なんとかなった", "気分で生きてる", "次なにする？"]
+  };
+  var LATE_NIGHT_LINES = [
+    "深夜テンションやばい",
+    "この時間に何してんの私たち",
+    "夜は全部許される",
+    "ねむいけど楽しい"
+  ];
+  var BABY_LINES = [
+    "……",
+    "ぷに",
+    "（無）",
+    "なにか、たべる",
+    "ここ、どこ",
+    "{n}……？",
+    "じぶん、なに？"
+  ];
+  var TEEN_LINES = {
+    E: ["ねえねえ{n}！ひま！", "だれかと遊びたい〜"],
+    I: ["……ひとりにして", "静かなのがいい"],
+    S: ["今日のごはんなに？", "現実みよ？"],
+    N: ["もし空が床だったら…", "なんか宇宙っぽいこと考えてた"],
+    T: ["それ、効率わるくない？", "理由を説明して"],
+    F: ["{n}、きょうも好き", "なんか泣きそう"],
+    J: ["予定どおりに生きたい", "{n}、時間守って"],
+    P: ["予定？なにそれ", "気分で生きてる"]
+  };
+  var AWAY_SAD_LINES = [
+    "ずっと窓の外を見てた",
+    "{n}の足音がするたびに起きてた",
+    "……べつに、さみしくなかったし",
+    "おなかすいて自分の影かじってた"
+  ];
+  var AWAY_OK_LINES = ["おかえり。待ってた", "どこ行ってたの？", "ひまだった〜"];
+
+  // src/scripts/data/periods.js
+  var PERIOD_LABELS = {
+    late: "深夜",
+    morning: "朝",
+    day: "昼",
+    evening: "夕方",
+    night: "夜"
+  };
+  var ROOM_PALETTES = {
+    morning: {
+      skyTop: "#bfe6ff",
+      skyBottom: "#ffe2b8",
+      wall: "#f4ead0",
+      wallStripe: "#ebdfc0",
+      floor: "#d9b98c",
+      floorLine: "#c9a578",
+      outline: "#3a2f22"
+    },
+    day: {
+      skyTop: "#6fc4ff",
+      skyBottom: "#c8ecff",
+      wall: "#f6efdc",
+      wallStripe: "#ede3c8",
+      floor: "#d4b083",
+      floorLine: "#c19d70",
+      outline: "#3a2f22"
+    },
+    evening: {
+      skyTop: "#ff8a5c",
+      skyBottom: "#a86bd6",
+      wall: "#f1d6c2",
+      wallStripe: "#e6c6b0",
+      floor: "#b98a68",
+      floorLine: "#a77a5a",
+      outline: "#3a2622"
+    },
+    night: {
+      skyTop: "#151f4a",
+      skyBottom: "#2c3a78",
+      wall: "#5f638f",
+      wallStripe: "#575b86",
+      floor: "#45436b",
+      floorLine: "#3c3a62",
+      outline: "#1a1630"
+    },
+    late: {
+      skyTop: "#070b24",
+      skyBottom: "#141a45",
+      wall: "#34365f",
+      wallStripe: "#2f3158",
+      floor: "#27264a",
+      floorLine: "#222142",
+      outline: "#0e0c20"
+    }
+  };
+
+  // src/scripts/core/time.js
+  var MINUTES_PER_DAY = 1440;
+  var BIRTH_TIME = 480;
+  var EVOLUTION_AGE = 7 * MINUTES_PER_DAY;
+  var NEEDS = ["food", "water", "bath", "sleep"];
+  var NEED_LIMITS = {
+    food: MINUTES_PER_DAY,
+    water: MINUTES_PER_DAY,
+    bath: 3 * MINUTES_PER_DAY,
+    sleep: 2 * MINUTES_PER_DAY
+  };
+  var LAST_CARE_FIELD = {
+    food: "lastFedAt",
+    water: "lastWateredAt",
+    bath: "lastBathedAt",
+    sleep: "lastSleptAt"
+  };
+  var DANGER_MINUTES = 180;
+  function hourOf(clock) {
+    return Math.floor(clock / 60) % 24;
+  }
+  function periodOf(clock) {
+    const hour = hourOf(clock);
+    if (hour < 5) return "late";
+    if (hour < 10) return "morning";
+    if (hour < 16) return "day";
+    if (hour < 19) return "evening";
+    return "night";
+  }
+  function dayNumberOf(clock) {
+    return Math.floor((clock - BIRTH_TIME) / MINUTES_PER_DAY) + 1;
+  }
+  function describeMoment(clock) {
+    return `Day${dayNumberOf(clock)} ${PERIOD_LABELS[periodOf(clock)]}`;
+  }
+  function minutesLeft(need) {
+    const game = state.game;
+    return NEED_LIMITS[need] - (game.clock - game[LAST_CARE_FIELD[need]]);
+  }
+  function formatDuration(minutes) {
+    const value = Math.max(0, minutes);
+    if (value >= MINUTES_PER_DAY) {
+      return `${Math.floor(value / MINUTES_PER_DAY)}日${Math.floor(value % MINUTES_PER_DAY / 60)}時間`;
+    }
+    if (value >= 60) return `${Math.floor(value / 60)}時間${Math.floor(value % 60)}分`;
+    return `${Math.floor(value)}分`;
+  }
+  function formatShortDuration(minutes) {
+    if (minutes >= 60) return `${Math.floor(minutes / 60)}h`;
+    return `${Math.max(0, Math.floor(minutes))}m`;
+  }
+
+  // src/scripts/art/room.js
+  var STAR_POSITIONS = [
+    [206, 48],
+    [232, 70],
+    [248, 40],
+    [214, 92],
+    [280, 96],
+    [240, 104]
+  ];
+  function skyObjects(period, colors) {
+    if (period === "morning") return '<circle cx="220" cy="98" r="13" fill="#ffd34d"/>';
+    if (period === "day") return '<circle cx="265" cy="57" r="14" fill="#fff3a6"/>';
+    if (period === "evening") return '<circle cx="241" cy="105" r="16" fill="#ff5a2e"/>';
+    const moon = `<g shape-rendering="auto"><circle cx="268" cy="56" r="11" fill="#fff6c8"/><circle cx="274" cy="51" r="10" fill="${colors.skyTop}"/></g>`;
+    const stars = STAR_POSITIONS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`);
+    return moon + stars.join("");
+  }
+  function roomSvg(period) {
+    const colors = ROOM_PALETTES[period];
+    const isDark = period === "night" || period === "late";
+    const outline = colors.outline;
+    let wallStripes = "";
+    for (let x = 8; x < 320; x += 20) {
+      wallStripes += `<rect x="${x}" y="0" width="8" height="214" fill="${colors.wallStripe}"/>`;
+    }
+    let floorLines = "";
+    for (let y = 230; y < 300; y += 14) {
+      floorLines += `<rect x="0" y="${y}" width="320" height="2" fill="${colors.floorLine}"/>`;
+    }
+    const clouds = period === "late" ? "" : `<g class="cl" fill="#fff" opacity="${isDark ? 0.25 : 0.9}"><ellipse cx="217" cy="64" rx="18" ry="6"/><ellipse cx="217" cy="58" rx="10" ry="6"/><ellipse cx="264" cy="83" rx="15" ry="5"/><ellipse cx="263" cy="78" rx="8" ry="5"/></g>`;
+    const lamp = isDark ? `<circle cx="40" cy="170" r="80" fill="url(#lg)" shape-rendering="auto"/><rect x="37" y="176" width="6" height="40" fill="${outline}"/><rect x="24" y="160" width="32" height="18" fill="#ffd98a"/><rect x="28" y="214" width="24" height="5" fill="${outline}"/>` : "";
+    const computer = period === "late" ? `<rect x="250" y="176" width="46" height="34" fill="${outline}"/><rect x="254" y="180" width="38" height="24" fill="#5ff6ff" opacity=".85"/><rect x="268" y="210" width="10" height="8" fill="${outline}"/>` : "";
+    const svg = `<svg viewBox="0 0 320 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${colors.skyTop}"/><stop offset="1" stop-color="${colors.skyBottom}"/></linearGradient><clipPath id="wc"><rect x="196" y="34" width="96" height="78" rx="10"/></clipPath><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient><radialGradient id="lg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+<rect width="320" height="300" fill="${colors.wall}"/>${wallStripes}
+<g clip-path="url(#wc)"><rect x="196" y="34" width="96" height="78" fill="url(#sk)"/>${skyObjects(period, colors)}${clouds}</g>
+<rect x="194" y="32" width="100" height="82" rx="12" fill="none" stroke="${outline}" stroke-width="5"/><rect x="242" y="34" width="4" height="78" fill="${outline}"/><rect x="196" y="71" width="96" height="4" fill="${outline}"/><rect x="188" y="114" width="112" height="7" fill="${outline}"/>
+<rect x="182" y="26" width="14" height="96" fill="#ff86b3"/><rect x="292" y="26" width="14" height="96" fill="#ff86b3"/><rect x="178" y="22" width="132" height="6" fill="${outline}"/>
+<rect x="28" y="34" width="56" height="70" fill="#fff" stroke="${outline}" stroke-width="4"/><rect x="36" y="42" width="40" height="30" fill="#2b50ff"/><rect x="44" y="50" width="10" height="10" fill="#ffe94a"/><rect x="58" y="54" width="12" height="12" fill="#ff4d8d"/><rect x="36" y="78" width="40" height="5" fill="${outline}"/><rect x="36" y="88" width="26" height="5" fill="${outline}"/>
+<rect x="20" y="150" width="96" height="7" fill="${outline}"/><rect x="26" y="126" width="9" height="24" fill="#e03a3a"/><rect x="36" y="130" width="9" height="20" fill="#2b50ff"/><rect x="46" y="124" width="8" height="26" fill="#ffb31a"/>
+<rect x="84" y="138" width="20" height="12" fill="#c26a3a"/><rect x="88" y="120" width="5" height="18" fill="#3fae5a"/><rect x="80" y="124" width="10" height="5" fill="#3fae5a"/><rect x="94" y="116" width="10" height="5" fill="#3fae5a"/><rect x="92" y="128" width="12" height="4" fill="#3fae5a"/>
+<rect x="0" y="210" width="320" height="8" fill="${outline}"/><rect x="0" y="218" width="320" height="82" fill="${colors.floor}"/>${floorLines}<rect x="0" y="218" width="320" height="82" fill="url(#fg)"/>
+<ellipse cx="160" cy="264" rx="104" ry="15" fill="#ff9ec4" opacity=".8"/><ellipse cx="160" cy="262" rx="78" ry="9" fill="#ffc2da" opacity=".8"/>
+${lamp}
+${computer}
+</svg>`;
+    return svg.replace(/<rect (?![^>]*rx=)/g, '<rect rx="3" ');
+  }
+
+  // src/scripts/ui/render.js
+  var THEME_COLORS = {
+    pink: "#ff4d8d",
+    skeleton: "#8c5ce6",
+    gal: "#b9bfcc",
+    neon: "#0c0b18",
+    gold: "#d9a514"
+  };
+  function applySkin() {
+    findElement("#app").dataset.skin = state.collection.shellSkin;
+    const themeMeta = document.querySelector("meta[name=theme-color]");
+    if (themeMeta) themeMeta.content = THEME_COLORS[state.collection.shellSkin] || "#ff4d8d";
+  }
+  function updateSoundButton() {
+    const muted = state.collection.muted;
+    findElement("#sndOn").toggleAttribute("hidden", muted);
+    findElement("#sndOff").toggleAttribute("hidden", !muted);
+    const button = findElement("#bSnd");
+    button.classList.toggle("off", muted);
+    button.setAttribute("aria-pressed", String(!muted));
+    findElement("#sndL").textContent = muted ? "消音中" : "音あり";
+  }
+  function updateDeveloperButton() {
+    findElement("#bDev").hidden = !state.collection.developerMode;
+  }
+  function stageLabel(game) {
+    if (game.deathCause) return "安らかに";
+    if (game.stage === 0) return "たまご期（無個性）";
+    if (game.stage === 1) return `思春期　きざし ${personalityHint()}`;
+    return `${TYPES[game.mbtiType].title}・${TYPES[game.mbtiType].nickname}`;
+  }
+  function renderHud(game, period) {
+    const age = game.clock - BIRTH_TIME;
+    const hour = hourOf(game.clock);
+    const minute = Math.floor(game.clock % 60);
+    findElement("#clk").textContent = `Day ${Math.min(dayNumberOf(game.clock), 99)}  ${padTwoDigits(hour)}:${padTwoDigits(minute)}`;
+    findElement("#per").textContent = PERIOD_LABELS[period] + (game.generation > 1 ? ` ・ ${game.generation}世` : "");
+    findElement("#evo").textContent = game.deathCause ? "GAME OVER" : game.stage === 2 ? `${game.mbtiType} 完全体` : `進化まで ${formatDuration(EVOLUTION_AGE - age)}`;
+    findElement("#stg").textContent = stageLabel(game);
+    const litCount = Math.ceil(game.stress / 20);
+    findElement("#men").querySelectorAll("i").forEach((dot, index) => {
+      dot.className = index < litCount ? game.stress > 70 ? "on hot" : "on" : "";
+    });
+  }
+  function renderPet(game, period, now) {
+    const sleeping = now < ui.sleepAnimationUntil || period === "late" && game.clock - game.lastSleptAt < 360;
+    const danger = NEEDS.some((need) => minutesLeft(need) < NEED_LIMITS[need] * 0.2);
+    const dirty = game.clock - game.lastBathedAt > 2 * MINUTES_PER_DAY;
+    const shivering = !sleeping && (game.stress > 60 || dirty);
+    const motion = game.deathCause ? "dead" : sleeping ? "sleep" : shivering ? "shiver" : "idle";
+    const [color, accessory, face] = currentLook();
+    const key = [
+      game.deathCause,
+      color,
+      accessory,
+      face,
+      sleeping,
+      dirty,
+      game.stage,
+      motion,
+      danger
+    ].join("|");
+    if (key === ui.drawnPetKey) return;
+    ui.drawnPetKey = key;
+    const pet = findElement("#pet");
+    pet.className = "pet " + motion;
+    pet.innerHTML = game.deathCause ? TOMB_SVG : petSvg(color, accessory, face, { sleep: sleeping, dirty, stage: game.stage }) + (danger && !sleeping ? '<i class="drop"></i>' : "") + (sleeping ? '<i class="zz">Z<b>z</b><b>z</b></i>' : "");
+  }
+  function renderBubble(game, now) {
+    const bubble = findElement("#bub");
+    let key;
+    if (game.deathCause) key = "";
+    else if (now < ui.speechUntil) key = "s" + ui.speechText;
+    else if (game.pendingEvent !== null) key = "a" + game.ownerName;
+    else key = "";
+    if (key === ui.drawnBubbleKey) return;
+    ui.drawnBubbleKey = key;
+    if (!key) {
+      bubble.hidden = true;
+      return;
+    }
+    const isCall = key[0] === "a";
+    bubble.hidden = false;
+    bubble.className = isCall ? "bubble alert" : "bubble";
+    bubble.textContent = isCall ? `！ ねえ、${game.ownerName}…` : ui.speechText;
+  }
+  function renderGauges(game) {
+    let anyDanger = false;
+    for (const need of NEEDS) {
+      const left = game.deathCause ? 0 : minutesLeft(need);
+      const percent = clamp(left / NEED_LIMITS[need] * 100, 0, 100);
+      const ring = document.querySelector(`.ring[data-a="${need}"]`);
+      if (left <= DANGER_MINUTES && !game.deathCause) anyDanger = true;
+      ring.querySelector(".val").style.strokeDasharray = `${percent} 100`;
+      ring.className = "ring " + (game.deathCause ? "" : left <= DANGER_MINUTES ? "dz" : percent < 35 ? "warn" : "ok");
+      ring.querySelector(".rt").textContent = game.deathCause ? "--" : "あと" + formatShortDuration(left);
+    }
+    const lamp = game.deathCause ? "off" : anyDanger ? "dz" : game.pendingEvent !== null ? "warn" : "";
+    findElement("#led").className = "led " + lamp;
+    findElement("#talkB").classList.toggle("badge", game.pendingEvent !== null && !game.deathCause);
+  }
+  function renderScreen() {
+    const game = state.game;
+    if (!game) {
+      if (ui.drawnPeriod !== "morning") {
+        ui.drawnPeriod = "morning";
+        findElement("#scene").innerHTML = roomSvg("morning");
+      }
+      if (ui.drawnPetKey !== "egg") {
+        ui.drawnPetKey = "egg";
+        findElement("#pet").innerHTML = petSvg(BABY_COLOR, null, "flat", { stage: 0 });
+      }
+      return;
+    }
+    const period = periodOf(game.clock);
+    if (period !== ui.drawnPeriod) {
+      ui.drawnPeriod = period;
+      findElement("#scene").innerHTML = roomSvg(period);
+    }
+    const now = nowMs();
+    renderHud(game, period);
+    renderPet(game, period, now);
+    renderBubble(game, now);
+    renderGauges(game);
+  }
+  function forceRedraw({ room = false } = {}) {
+    ui.drawnPetKey = "";
+    if (room) ui.drawnPeriod = "";
+  }
+
+  // src/scripts/screens/collection.js
+  function typeGridHtml() {
+    const cells = Object.keys(TYPES).map((code) => {
+      const type = TYPES[code];
+      const found = state.collection.discoveredTypes.includes(code);
+      return `<button data-ty="${code}" class="${found ? "" : "no"}">${petSvg(type.color, type.accessory, type.face)}${found ? code : "？？？？"}<small>${found ? escapeHtml(type.nickname) : "未発見"}</small></button>`;
+    });
+    return `<div class="dex">${cells.join("")}</div><div class="btns"><button class="b p" id="cmp2">友だちと相性診断</button></div>`;
+  }
+  function deathListHtml() {
+    return Object.keys(DEATHS).map((cause) => {
+      const death = DEATHS[cause];
+      const found = state.collection.discoveredDeaths.includes(cause);
+      const title = found ? escapeHtml(death.title) : death.hidden ? "隠し死因 ？？？" : "？？？";
+      const description = found ? escapeHtml(death.description) : death.hidden ? "普通に育てていたら出会えない…" : "まだこの死に方はしていない";
+      return `<div class="drow ${found ? "" : "no"}"><b>${title}</b><span>${description}</span></div>`;
+    }).join("");
+  }
+  function achievementListHtml() {
+    const rows = Object.keys(ACHIEVEMENTS).map((id) => {
+      const unlocked = state.collection.achievements.includes(id);
+      const achievement = ACHIEVEMENTS[id];
+      return `<div class="${unlocked ? "" : "no"}"><i>${unlocked ? "★" : "?"}</i><span><b>${achievement.title}</b>${achievement.description}</span></div>`;
+    });
+    return `<div class="achl">${rows.join("")}</div>`;
+  }
+  function showCollection(tab = "type", goBack) {
+    const collection = state.collection;
+    const achievementCount = Object.keys(ACHIEVEMENTS).length;
+    const tabs = [
+      ["type", "性格 " + collection.discoveredTypes.length + "/16"],
+      ["death", "死因 " + collection.discoveredDeaths.length + "/9"],
+      ["ach", "実績 " + collection.achievements.length + "/" + achievementCount]
+    ].map(
+      ([key, label]) => `<button data-tab="${key}" class="${key === tab ? "on" : ""}">${label}</button>`
+    ).join("");
+    const body = tab === "type" ? typeGridHtml() : tab === "death" ? deathListHtml() : achievementListHtml();
+    const backButton = goBack ? '<div class="btns"><button class="b" id="bk">もどる</button></div>' : "";
+    openDialog(`<h2>図鑑</h2><div class="tabs">${tabs}</div>${body}${backButton}`);
+    dialogCard.onclick = (event) => {
+      const tabButton = event.target.closest("[data-tab]");
+      if (tabButton) return showCollection(tabButton.dataset.tab, goBack);
+      const typeButton = event.target.closest("[data-ty]");
+      if (typeButton) return showProfile(typeButton.dataset.ty, () => showCollection("type", goBack));
+      if (event.target.id === "cmp2") return showCompatibility();
+      if (event.target.id === "bk") goBack();
+    };
+  }
+  function showProfile(code, goBack) {
+    const type = TYPES[code];
+    const found = state.collection.discoveredTypes.includes(code);
+    const handleBack = (event) => {
+      event.stopPropagation();
+      goBack();
+    };
+    if (!found) {
+      openDialog(
+        `<div class="prof"><div class="pst no" style="--type-color:#cfc9dd">${petSvg(type.color, type.accessory, type.face)}</div><h2 style="padding:0;margin-top:10px">？？？？</h2><p>まだ見ぬ性格。育てて解放しよう。</p></div><div class="btns"><button class="b" id="bk">もどる</button></div>`
+      );
+      findElement("#bk").onclick = handleBack;
+      return;
+    }
+    const typeChip = (other) => `<button class="chip" data-ty="${other}" style="background:${TYPES[other].color}">${other}</button>`;
+    openDialog(`<div class="prof" style="--type-color:${type.color}"><div class="pst"><div class="bubble" id="pbub">${escapeHtml(withOwnerName(type.lines[0]))}</div>${petSvg(type.color, type.accessory, type.face)}</div><div class="code" style="font-size:52px">${code}</div><p class="nick">${escapeHtml(type.title)}／${escapeHtml(type.nickname)}</p><p>${escapeHtml(type.description)}</p></div>
+  <h3>取扱説明書</h3><ul class="man">${type.manual.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+  <h3>相性</h3><p>◎ ${type.bestMatches.map(typeChip).join("")}</p><p>× ${typeChip(type.worstMatch)}</p>
+  <div class="btns"><button class="b p" id="talk">セリフ再生</button><button class="b" id="bk">もどる</button></div>`);
+    let lineIndex = 0;
+    findElement("#talk").onclick = () => {
+      lineIndex = (lineIndex + 1) % type.lines.length;
+      findElement("#pbub").textContent = withOwnerName(type.lines[lineIndex]);
+      playSound("voice");
+    };
+    findElement("#bk").onclick = handleBack;
+    dialogCard.onclick = (event) => {
+      const chip = event.target.closest(".chip");
+      if (chip) showProfile(chip.dataset.ty, goBack);
+    };
+  }
+  function stringHash(text) {
+    let hash = 0;
+    for (const character of text) hash = (hash * 31 + character.charCodeAt(0)) % 997;
+    return hash;
+  }
+  function compatibilityScore(typeA, typeB) {
+    const variation = stringHash([typeA, typeB].sort().join(""));
+    if (TYPES[typeA].bestMatches.includes(typeB) || TYPES[typeB].bestMatches.includes(typeA)) {
+      return 92 + variation % 8;
+    }
+    if (TYPES[typeA].worstMatch === typeB || TYPES[typeB].worstMatch === typeA) {
+      return 6 + variation % 12;
+    }
+    if (typeA === typeB) return 55 + variation % 10;
+    let score = 30;
+    if (typeA[1] === typeB[1]) score += 22;
+    if (typeA[0] !== typeB[0]) score += 12;
+    if (typeA[2] === typeB[2]) score += 10;
+    if (typeA[3] !== typeB[3]) score += 8;
+    return Math.min(89, score + variation % 9);
+  }
+  function compatibilityComment(score) {
+    if (score >= 90) return "運命。もう結婚しな";
+    if (score >= 70) return "わりとアリ。グループLINE作ろ";
+    if (score >= 45) return "ふつう。可もなく不可もなく";
+    if (score >= 25) return "会話が3往復で終わる";
+    return "前世で何かあった";
+  }
+  function showCompatibility(myType) {
+    let typeA = myType || state.game && state.game.mbtiType || state.collection.discoveredTypes[0] || "INFP";
+    let typeB = null;
+    const typePicker = (selected, side) => `<div class="pick">${Object.keys(TYPES).map(
+      (code) => `<button data-${side}="${code}" class="${code === selected ? "on" : ""}" style="--type-color:${TYPES[code].color}">${code}</button>`
+    ).join("")}</div>`;
+    openDialog(
+      `<h2>相性診断</h2><p class="small">あなたの子</p>${typePicker(typeA, "a")}<p class="small" style="margin-top:12px">友だちの子（相手の結果を選んでね）</p>${typePicker(typeB, "b")}<div id="cres"></div>`
+    );
+    const showResult2 = () => {
+      const resultBox = findElement("#cres");
+      if (!typeB) {
+        resultBox.innerHTML = "";
+        return;
+      }
+      const score = compatibilityScore(typeA, typeB);
+      const a = TYPES[typeA];
+      const b = TYPES[typeB];
+      unlockAchievement("compat");
+      const shareText = `【MBTIスライム相性診断】
+${typeA}（${a.nickname}）×${typeB}（${b.nickname}）＝相性${score}%
+「${compatibilityComment(score)}」
+#お前のせいでMBTI`;
+      resultBox.innerHTML = `<div class="cres"><div class="duo">${petSvg(a.color, a.accessory, a.face)}<span class="pct">${score}%</span>${petSvg(b.color, b.accessory, b.face)}</div><p class="nick">${typeA} × ${typeB}</p><p>「${escapeHtml(compatibilityComment(score))}」</p><div class="btns"><button class="b p" id="ccp">結果をコピー</button></div></div>`;
+      findElement("#ccp").onclick = (event) => copyText(shareText, event.currentTarget);
+      resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    dialogCard.onclick = (event) => {
+      const button = event.target.closest("[data-a],[data-b]");
+      if (!button) return;
+      playSound("pop");
+      if (button.dataset.a) {
+        typeA = button.dataset.a;
+        dialogCard.querySelectorAll("[data-a]").forEach((other) => other.classList.toggle("on", other === button));
+      } else {
+        typeB = button.dataset.b;
+        dialogCard.querySelectorAll("[data-b]").forEach((other) => other.classList.toggle("on", other === button));
+      }
+      showResult2();
+    };
+  }
+
+  // src/scripts/screens/intro.js
+  function logoHtml() {
+    const topLine = "お前のせいで".split("").map((character, index) => `<span style="--letter-index:${index}">${character}</span>`).join("");
+    const bottomLine = "MBTI".split("").map(
+      (character, index) => `<span class="m" style="--letter-index:${index + 6}">${character}</span>`
+    ).join("");
+    return topLine + "<br>" + bottomLine;
+  }
+  function titleStepHtml(logo, egg) {
+    const game = state.game;
+    const collection = state.collection;
+    let buttons;
+    if (game && !game.deathCause) {
+      const progress = game.stage === 2 ? game.mbtiType : "Day " + (Math.floor((game.clock - BIRTH_TIME) / MINUTES_PER_DAY) + 1);
+      buttons = `<button class="b p" id="i0c" style="flex-direction:column;gap:0">つづきから<small style="display:block;font-weight:500;font-size:12px;opacity:.85">${escapeHtml(game.petName)}（${progress}）</small></button><button class="b" id="i0">はじめから</button>`;
+    } else {
+      buttons = '<button class="b p" id="i0">タップしてはじめる</button>';
+    }
+    const collectionNote = collection.discoveredTypes.length ? `<p class="small">性格図鑑 ${collection.discoveredTypes.length}/16 ・ 死因 ${collection.discoveredDeaths.length}/9</p>` : "";
+    return `<div class="ist"><h1 class="ilogo">${logo}</h1><div class="egg">${egg}</div><p class="tag">7日で人格確定。<br>放置したら即死。</p>${buttons}${collectionNote}</div>`;
+  }
+  function nameStepHtml(egg, ownerName, petName) {
+    return `<div class="ist"><div class="egg" style="width:150px">${egg}</div><p class="tag">たまごを拾った。<br>名前を決めよう</p><label class="nl" for="iname">あなたの名前<small>この子がそう呼びます</small></label><input id="iname" maxlength="10" placeholder="例：たかし" autocomplete="off" enterkeyhint="next" value="${escapeHtml(ownerName)}"><label class="nl" for="ipname">この子の名前<small>空欄なら「ぷに」</small></label><input id="ipname" maxlength="8" placeholder="例：ぷに" autocomplete="off" enterkeyhint="done" value="${petName !== "ぷに" ? escapeHtml(petName) : ""}"><button class="b p" id="i1">この名前で決定</button></div>`;
+  }
+  function modeStepHtml(egg, timeMode) {
+    return `<div class="ist"><div class="egg" style="width:150px">${egg}</div><p class="tag">時間の流れを選んで</p><div class="mode"><button data-m="real" class="${timeMode !== "fast" ? "hot" : ""}">リアル<small>本当の7日間。ごはんは現実で24時間ごと。ガチ勢向け</small></button><button data-m="fast" class="${timeMode === "fast" ? "hot" : ""}">爆速<small>約1時間で7日。ごはんは8分半ごと。すぐ結果が見たい人向け</small></button></div><p class="small">あとから設定で変えられます</p></div>`;
+  }
+  function closeIntro(introElement) {
+    introElement.hidden = true;
+    ui.introOpen = false;
+    ui.lastFrameAt = nowMs();
+    forceRedraw({ room: true });
+    renderScreen();
+  }
+  function showIntro(step = 0, ownerName = "", timeMode = "", petName = "") {
+    ui.introOpen = true;
+    const introElement = findElement("#intro");
+    introElement.hidden = false;
+    let chosenOwnerName = ownerName;
+    let chosenPetName = petName || "ぷに";
+    const logo = logoHtml();
+    const egg = petSvg(BABY_COLOR, null, "flat", { stage: 0 });
+    const showStep = (number) => {
+      introElement.scrollTop = 0;
+      if (number === 0) introElement.innerHTML = titleStepHtml(logo, egg);
+      if (number === 1) introElement.innerHTML = nameStepHtml(egg, chosenOwnerName, chosenPetName);
+      if (number === 3) introElement.innerHTML = modeStepHtml(egg, timeMode);
+    };
+    showStep(step);
+    introElement.onclick = (event) => {
+      unlockAudio();
+      const button = event.target.closest("button");
+      if (!button) return;
+      const game = state.game;
+      if (button.id === "i0c") {
+        playSound("select");
+        vibrate(20);
+        closeIntro(introElement);
+        say("おかえり、{n}");
+        return;
+      }
+      if (button.id === "i0" && game && !game.deathCause && !button.dataset.sure) {
+        button.dataset.sure = 1;
+        playSound("refuse");
+        button.textContent = `ほんとに？${game.petName}とはお別れになります`;
+        return;
+      }
+      if (button.id === "i0") {
+        playSound("select");
+        vibrate(20);
+        if (game && !game.deathCause) {
+          chosenOwnerName = chosenOwnerName || game.ownerName;
+          chosenPetName = game.petBaseName || chosenPetName;
+        }
+        showStep(1);
+        setTimeout(() => {
+          const input = findElement("#iname");
+          input && input.focus();
+        }, 350);
+        return;
+      }
+      if (button.id === "i1") {
+        chosenOwnerName = (findElement("#iname").value.trim() || "おまえ").slice(0, 10);
+        chosenPetName = (findElement("#ipname").value.trim() || "ぷに").slice(0, 8);
+        playSound("select");
+        showStep(3);
+        return;
+      }
+      if (button.dataset.m) {
+        state.game = createGame({
+          ownerName: chosenOwnerName,
+          petName: chosenPetName,
+          timeMode: button.dataset.m
+        });
+        saveGame();
+        playSound("achievement");
+        vibrate([30, 30, 60]);
+        closeIntro(introElement);
+        notify(`${state.game.petName}が生まれた！`, { title: "お前のせいでMBTI" });
+        setTimeout(() => say("……", 4e3), 500);
+      }
+    };
+    introElement.onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      if (event.target.id === "iname") findElement("#ipname").focus();
+      else if (event.target.id === "ipname") findElement("#i1").click();
+    };
+  }
+
+  // src/scripts/screens/share.js
+  var downloadsCapability = null;
+  try {
+    if (window.claude && typeof claude.use === "function") {
+      downloadsCapability = claude.use("downloads").catch(() => null);
+    }
+  } catch (error) {
+  }
+  function loadSvgImage(svg) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+  function drawWrappedText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+    const lines = [];
+    let line = "";
+    for (const character of text) {
+      if (context.measureText(line + character).width > maxWidth && line) {
+        lines.push(line);
+        line = character;
+      } else line += character;
+    }
+    if (line) lines.push(line);
+    const visible = lines.slice(0, maxLines);
+    if (lines.length > maxLines) visible[maxLines - 1] = visible[maxLines - 1].slice(0, -1) + "…";
+    visible.forEach((text2, index) => context.fillText(text2, x, y + index * lineHeight));
+    return y + visible.length * lineHeight;
+  }
+  function roundedRectPath(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.arcTo(x + width, y, x + width, y + height, radius);
+    context.arcTo(x + width, y + height, x, y + height, radius);
+    context.arcTo(x, y + height, x, y, radius);
+    context.arcTo(x, y, x + width, y, radius);
+    context.closePath();
+  }
+  var PIXEL_FONT = '"DotGothic16",monospace';
+  var ROUND_FONT = '"M PLUS Rounded 1c",sans-serif';
+  var INK = "#1a1033";
+  async function drawShareCard(kind, size) {
+    try {
+      await Promise.all([
+        document.fonts.load('60px "DotGothic16"'),
+        document.fonts.load('800 40px "M PLUS Rounded 1c"'),
+        document.fonts.load('500 30px "M PLUS Rounded 1c"')
+      ]);
+    } catch (error) {
+    }
+    const game = state.game;
+    const isStory = size === "story";
+    const width = 1080;
+    const height = isStory ? 1920 : 1080;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    const isEvolution = kind === "evo";
+    const type = isEvolution ? TYPES[game.mbtiType] : null;
+    const themeColor = isEvolution ? type.color : "#3b3552";
+    context.fillStyle = themeColor;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = "rgba(255,255,255,.14)";
+    for (let y = 0, row = 0; y < height + 36; y += 36, row++) {
+      for (let x = row % 2 ? 18 : 0; x < width + 36; x += 36) {
+        context.beginPath();
+        context.arc(x, y, 5, 0, 7);
+        context.fill();
+      }
+    }
+    const margin = 54;
+    roundedRectPath(context, margin, margin, width - 2 * margin, height - 2 * margin, 48);
+    context.fillStyle = "#fffdf7";
+    context.fill();
+    context.lineWidth = 8;
+    context.strokeStyle = INK;
+    context.stroke();
+    context.textAlign = "center";
+    context.textBaseline = "alphabetic";
+    const picture = await loadSvgImage(
+      isEvolution ? petSvg(type.color, type.accessory, type.face) : TOMB_SVG
+    );
+    const worst = worstHistoryEntry();
+    const footer = `#お前のせいでMBTI　第${game.generation}世代・Day${dayNumberOf(game.clock)}`;
+    const drawAxes = (x, y, barWidth, gap, fontSize) => {
+      const scores = game.axisScores;
+      [
+        ["E", "I", scores.E],
+        ["S", "N", scores.S],
+        ["T", "F", scores.T],
+        ["J", "P", scores.J]
+      ].forEach(([plus, minus, score], index) => {
+        const rowY = y + index * gap;
+        context.font = `${fontSize}px ${PIXEL_FONT}`;
+        context.fillStyle = score >= 0 ? themeColor : "#b8b2c8";
+        context.fillText(plus, x + fontSize * 0.4, rowY + fontSize * 0.35);
+        context.fillStyle = score < 0 ? themeColor : "#b8b2c8";
+        context.fillText(minus, x + barWidth - fontSize * 0.4, rowY + fontSize * 0.35);
+        const trackX = x + fontSize * 1.2;
+        const trackWidth = barWidth - fontSize * 2.4;
+        roundedRectPath(context, trackX, rowY - 12, trackWidth, 24, 12);
+        context.fillStyle = "#ece7f6";
+        context.fill();
+        roundedRectPath(
+          context,
+          trackX,
+          rowY - 12,
+          trackWidth * clamp(50 + score * 4, 6, 94) / 100,
+          24,
+          12
+        );
+        context.fillStyle = themeColor;
+        context.fill();
+      });
+    };
+    const drawWorstBox = (y, boxHeight, fontSize) => {
+      if (!worst) return;
+      roundedRectPath(context, 120, y, width - 240, boxHeight, 28);
+      context.fillStyle = "#ffe3ee";
+      context.fill();
+      context.fillStyle = "#c4245e";
+      context.font = `800 ${fontSize * 0.8}px ${ROUND_FONT}`;
+      context.fillText("いちばんひどかった育成", width / 2, y + fontSize * 1.4);
+      context.fillStyle = INK;
+      context.font = `800 ${fontSize}px ${ROUND_FONT}`;
+      const text = `${describeMoment(worst.at)} ${worst.text}`;
+      drawWrappedText(context, text, width / 2, y + fontSize * 2.8, width - 320, fontSize * 1.35, 2);
+    };
+    context.fillStyle = INK;
+    context.font = `${isStory ? 58 : 46}px ${PIXEL_FONT}`;
+    context.fillText(
+      isEvolution ? "育 成 証 明 書" : "死 亡 診 断 書",
+      width / 2,
+      isStory ? 200 : 150
+    );
+    context.fillStyle = "#6b6480";
+    context.font = `800 ${isStory ? 36 : 30}px ${ROUND_FONT}`;
+    const typeNote = game.mbtiType ? "（" + game.mbtiType + "）" : "";
+    context.fillText(
+      isEvolution ? `${game.ownerName}の育て方のせいで` : `${game.ownerName}に育てられた${game.petName}${typeNote}`,
+      width / 2,
+      isStory ? 268 : 200
+    );
+    const death = DEATHS[game.deathCause];
+    if (isStory) {
+      if (isEvolution) {
+        context.fillStyle = themeColor;
+        context.font = `240px ${PIXEL_FONT}`;
+        context.fillText(game.mbtiType, width / 2, 520);
+        context.drawImage(picture, 250, 520, 580, 580);
+        context.fillStyle = INK;
+        context.font = `800 58px ${ROUND_FONT}`;
+        context.fillText(`${type.title}／${type.nickname}`, width / 2, 1150);
+        context.font = `500 40px ${ROUND_FONT}`;
+        context.fillStyle = "#4a4360";
+        context.fillText(`「${withOwnerName(type.lines[0])}」`, width / 2, 1218);
+        drawAxes(170, 1300, 740, 62, 44);
+        drawWorstBox(1540, 210, 40);
+      } else {
+        context.drawImage(picture, 300, 300, 480, 480);
+        context.fillStyle = "#6b6480";
+        context.font = `800 40px ${ROUND_FONT}`;
+        context.fillText("死因", width / 2, 850);
+        context.fillStyle = "#c4245e";
+        context.font = `800 74px ${ROUND_FONT}`;
+        let y = drawWrappedText(context, death.title, width / 2, 945, width - 260, 90, 3);
+        context.fillStyle = INK;
+        context.font = `500 40px ${ROUND_FONT}`;
+        y = drawWrappedText(context, death.description, width / 2, y + 40, width - 300, 58, 4);
+        context.font = `800 44px ${ROUND_FONT}`;
+        context.fillText(`享年 ${dayNumberOf(game.clock)}日目`, width / 2, y + 50);
+        drawWorstBox(1540, 210, 40);
+      }
+      context.fillStyle = "#6b6480";
+      context.font = `800 34px ${ROUND_FONT}`;
+      context.fillText(footer, width / 2, height - 120);
+    } else {
+      if (isEvolution) {
+        context.drawImage(picture, 90, 240, 420, 420);
+        context.textAlign = "center";
+        context.fillStyle = themeColor;
+        context.font = `170px ${PIXEL_FONT}`;
+        context.fillText(game.mbtiType, 760, 430);
+        context.fillStyle = INK;
+        context.font = `800 40px ${ROUND_FONT}`;
+        drawWrappedText(context, `${type.title}／${type.nickname}`, 760, 505, 440, 50, 2);
+        drawAxes(150, 690, 780, 46, 32);
+        context.textAlign = "center";
+      } else {
+        context.drawImage(picture, 90, 250, 380, 380);
+        context.fillStyle = "#c4245e";
+        context.font = `800 56px ${ROUND_FONT}`;
+        let y = drawWrappedText(context, death.title, 750, 340, 460, 70, 3);
+        context.fillStyle = INK;
+        context.font = `500 30px ${ROUND_FONT}`;
+        y = drawWrappedText(context, death.description, 750, y + 20, 440, 44, 4);
+        context.font = `800 36px ${ROUND_FONT}`;
+        context.fillText(`享年 ${dayNumberOf(game.clock)}日目`, 750, y + 30);
+      }
+      if (worst) {
+        context.fillStyle = INK;
+        context.font = `800 30px ${ROUND_FONT}`;
+        const text = `いちばんひどかった：${describeMoment(worst.at)} ${worst.text}`;
+        drawWrappedText(context, text, width / 2, isEvolution ? 880 : 860, width - 240, 40, 2);
+      }
+      context.fillStyle = "#6b6480";
+      context.font = `800 28px ${ROUND_FONT}`;
+      context.fillText(footer, width / 2, height - 100);
+    }
+    return canvas;
+  }
+  function showShareDialog(kind) {
+    const game = state.game;
+    let size = "story";
+    let imageBlob = null;
+    let imageUrl = null;
+    let drawing = false;
+    const goBack = kind === "evo" ? showResult : () => showDeathCertificate(false, true);
+    const shareText = kind === "evo" ? evolutionShareText() : deathShareText();
+    openDialog(
+      `<h2>${kind === "evo" ? "育成証明書" : "死亡診断書"}をシェア</h2><div class="seg"><button data-sz="story" class="on">ストーリー 9:16</button><button data-sz="sq">X・インスタ 1:1</button></div><div class="prev" id="prev"><p class="small">生成中…</p></div>
+  <div class="btns"><button class="b p" id="sv" hidden>画像を保存</button><button class="b k" id="sh">シェア</button></div>
+  <div class="btns"><button class="b" id="cp">テキストをコピー</button><a class="b" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">Xに投稿</a></div>
+  <p class="small" id="hint">画像は長押しでも保存できます。</p><div class="btns"><button class="b g" id="bk">もどる</button></div>`,
+      { locked: kind === "death", pausesTime: true }
+    );
+    const redrawPreview = async () => {
+      if (drawing) return;
+      drawing = true;
+      findElement("#prev").innerHTML = '<p class="small">生成中…</p>';
+      try {
+        const canvas = await drawShareCard(kind, size);
+        imageBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        imageUrl = URL.createObjectURL(imageBlob);
+        const preview = new Image();
+        preview.alt = "シェア画像";
+        preview.src = imageUrl;
+        findElement("#prev").replaceChildren(preview);
+      } catch (error) {
+        findElement("#prev").innerHTML = '<p class="small">画像を作れませんでした。テキストでシェアしてね。</p>';
+      }
+      drawing = false;
+    };
+    redrawPreview();
+    unlockAchievement("share");
+    if (downloadsCapability) {
+      downloadsCapability.then((downloads) => {
+        const saveButton = findElement("#sv");
+        if (downloads && saveButton) saveButton.hidden = false;
+      });
+    }
+    dialogCard.onclick = async (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.sz) {
+        size = button.dataset.sz;
+        dialogCard.querySelectorAll("[data-sz]").forEach((other) => other.classList.toggle("on", other === button));
+        redrawPreview();
+        return;
+      }
+      if (button.id === "sv" && imageBlob) {
+        const downloads = await downloadsCapability;
+        if (!downloads) return;
+        try {
+          await downloads.save({
+            filename: `omaesei-${kind === "evo" ? game.mbtiType : game.deathCause}-${size}.png`,
+            data: imageBlob
+          });
+          button.textContent = "保存した！";
+        } catch (error) {
+          const code = error && error.code;
+          if (code === "declined") button.textContent = "キャンセルした";
+          else if (code === "rate_limited") button.textContent = "少し待ってもう一度";
+          else {
+            button.hidden = true;
+            findElement("#hint").textContent = "この画面では保存できません。画像を長押しして保存してね。";
+          }
+        }
+        return;
+      }
+      if (button.id === "sh") {
+        let shared = false;
+        try {
+          if (imageBlob && navigator.canShare) {
+            const file = new File([imageBlob], "omaesei.png", { type: "image/png" });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], text: shareText });
+              shared = true;
+            }
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") shared = true;
+        }
+        if (!shared) {
+          await copyText(shareText, null);
+          findElement("#hint").textContent = "シェア文をコピーしました。画像を長押しで保存して、TikTok・インスタ・Xに貼ってね。";
+          playSound("pop");
+        }
+        return;
+      }
+      if (button.id === "cp") return copyText(shareText, button);
+      if (button.id === "bk") {
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        goBack();
+      }
+    };
+  }
+
+  // src/scripts/screens/result.js
+  function evolutionShareText() {
+    const game = state.game;
+    const type = TYPES[game.mbtiType];
+    return `【お前のせいで${game.mbtiType}】
+${game.ownerName}の育て方のせいで「${game.mbtiType}（${type.title}）」通称『${type.nickname}』に育ちました。
+口ぐせ「${withOwnerName(type.lines[0])}」
+#お前のせいでMBTI`;
+  }
+  function deathShareText() {
+    const game = state.game;
+    const death = DEATHS[game.deathCause];
+    const worst = worstHistoryEntry();
+    const typePart = game.mbtiType ? game.mbtiType + "の" : "";
+    const worstPart = worst ? "一番ひどかった育成：" + worst.text + "\n" : "";
+    return `【訃報】${game.ownerName}に育てられた${typePart}${game.petName}、${dayNumberOf(game.clock)}日目に死亡。
+死因：${death.title}
+${worstPart}#お前のせいでMBTI`;
+  }
+  function axesHtml() {
+    const scores = state.game.axisScores;
+    const rows = [
+      ["E", "I", scores.E],
+      ["S", "N", scores.S],
+      ["T", "F", scores.T],
+      ["J", "P", scores.J]
+    ].map(
+      ([plus, minus, score]) => `<div class="ax"><b class="${score >= 0 ? "on" : ""}">${plus}</b><div class="tr"><i style="width:${clamp(50 + score * 4, 6, 94)}%"></i></div><b class="${score < 0 ? "on" : ""}">${minus}</b></div>`
+    );
+    return `<div class="axes">${rows.join("")}</div>`;
+  }
+  var REEL_FIRST_STOP = 1200;
+  var REEL_INTERVAL = 650;
+  var REVEAL_DELAY = REEL_FIRST_STOP + 3 * REEL_INTERVAL + 1900;
+  function playEvolution() {
+    const game = state.game;
+    ui.dialogOpen = true;
+    ui.dialogPausesTime = true;
+    findElement("#pet").classList.add("morph");
+    vibrate([60, 40, 60]);
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.innerHTML = '<p>ドゥルルルル……</p><div class="reels">' + [0, 1, 2, 3].map((i) => `<div class="reel spin" data-r="${i}"><span>?</span></div>`).join("") + '</div><p class="slp">お前のせいで決まる人格は…</p>';
+    findElement("#lcd").appendChild(slot);
+    const axisLetters = ["EI", "SN", "TF", "JP"];
+    const spinTimer = setInterval(() => {
+      playSound("reelTick");
+      slot.querySelectorAll(".reel.spin span").forEach((letter) => {
+        const reelIndex = +letter.parentNode.dataset.r;
+        letter.textContent = axisLetters[reelIndex][Math.random() < 0.5 ? 0 : 1];
+      });
+    }, 70);
+    [0, 1, 2, 3].forEach(
+      (reelIndex) => setTimeout(
+        () => {
+          const reel = slot.querySelector(`[data-r="${reelIndex}"]`);
+          reel.classList.remove("spin");
+          reel.classList.add("stop");
+          reel.firstChild.textContent = game.mbtiType[reelIndex];
+          playSound("reelStop");
+          vibrate(30);
+          if (reelIndex === 3) {
+            clearInterval(spinTimer);
+            setTimeout(() => {
+              slot.querySelector(".slp").textContent = `「${TYPES[game.mbtiType].nickname}」！！`;
+              playSound("evolve");
+              findElement("#lcd").classList.add("flash");
+            }, 300);
+          }
+        },
+        REEL_FIRST_STOP + reelIndex * REEL_INTERVAL
+      )
+    );
+    setTimeout(() => {
+      slot.remove();
+      findElement("#lcd").classList.remove("flash");
+      findElement("#pet").classList.remove("morph");
+      forceRedraw();
+      renderScreen();
+      bouncePet();
+      burstParticles(TYPES[game.mbtiType].color);
+      setTimeout(() => {
+        ui.dialogOpen = false;
+        ui.dialogPausesTime = false;
+        showResult();
+      }, 1300);
+    }, REVEAL_DELAY);
+  }
+  function showResult() {
+    const game = state.game;
+    const type = TYPES[game.mbtiType];
+    const reasons = highlightReasons(game.mbtiType).map(
+      (entry) => `<li><b>${escapeHtml(describeMoment(entry.at))}</b>${escapeHtml(entry.text)}</li>`
+    ).join("");
+    const parentNote = game.parentType ? "（親：" + game.parentType + "）" : "";
+    openDialog(
+      `<div class="res" style="--type-color:${type.color}"><p class="pre">${escapeHtml(game.ownerName)}の育て方のせいで</p><div class="code">${game.mbtiType}</div>${petSvg(type.color, type.accessory, type.face)}<p class="nick">${escapeHtml(type.title)}／${escapeHtml(type.nickname)}</p><p>「${escapeHtml(withOwnerName(type.lines[0]))}」</p></div>
+  ${axesHtml()}
+  <h3>お前のせいでこうなった理由</h3><ol class="hl">${reasons}</ol>
+  <div class="btns"><button class="b p" id="shImg">画像でシェア</button><button class="b" id="shTxt">テキストでコピー</button></div>
+  <div class="btns"><button class="b" id="cmp">友だちと相性診断</button><button class="b" id="prof">取扱説明書</button></div>
+  <div class="btns"><button class="b g" id="keep">このまま一緒に暮らす</button><button class="b g" id="gen">二世を育てる</button></div>
+  <p class="small">性格図鑑 ${state.collection.discoveredTypes.length}/16 ・ 第${game.generation}世代${parentNote}</p>`,
+      { pausesTime: true }
+    );
+    findElement("#shImg").onclick = () => showShareDialog("evo");
+    findElement("#shTxt").onclick = (event) => copyText(evolutionShareText(), event.currentTarget);
+    findElement("#cmp").onclick = () => showCompatibility(game.mbtiType);
+    findElement("#prof").onclick = () => showProfile(game.mbtiType, showResult);
+    findElement("#keep").onclick = () => {
+      closeDialog();
+      say(TYPES[game.mbtiType].lines[1]);
+    };
+    findElement("#gen").onclick = startNextGeneration;
+  }
+  function playDeathEffect() {
+    ui.dialogOpen = true;
+    ui.dialogPausesTime = true;
+    const [color] = currentLook();
+    playSound("explosion");
+    vibrate([200, 100, 400]);
+    burstParticles(color);
+    setTimeout(() => {
+      forceRedraw();
+      renderScreen();
+    }, 300);
+    setTimeout(() => {
+      ui.dialogOpen = false;
+      ui.dialogPausesTime = false;
+      showDeathCertificate();
+    }, 2600);
+  }
+  function showDeathCertificate(diedWhileAway, quiet) {
+    const game = state.game;
+    const death = DEATHS[game.deathCause];
+    const worst = worstHistoryEntry();
+    if (!quiet) {
+      playSound("death");
+      vibrate([200, 100, 400]);
+    }
+    forceRedraw();
+    renderScreen();
+    const typeNote = game.mbtiType ? "（" + game.mbtiType + "）" : "";
+    const worstRow = worst ? `<dt>一番ひどかった</dt><dd>${escapeHtml(describeMoment(worst.at) + " " + worst.text)}</dd>` : "";
+    openDialog(
+      `<div class="cert"><p class="pre">${diedWhileAway ? "あなたが留守のあいだに…" : "死 亡 診 断 書"}</p>${TOMB_SVG}<h2 style="padding:0">死因：${escapeHtml(death.title)}</h2><p>${escapeHtml(death.description)}</p></div>
+  <dl class="dl"><dt>享年</dt><dd>${dayNumberOf(game.clock)}日目</dd><dt>名前</dt><dd>${escapeHtml(game.petName)}${typeNote}</dd><dt>育ての親</dt><dd>${escapeHtml(game.ownerName)}</dd>${worstRow}</dl>
+  <div class="btns"><button class="b p" id="shImg">画像でシェア</button><button class="b" id="shTxt">テキストでコピー</button></div>
+  <p class="small">死因図鑑 ${state.collection.discoveredDeaths.length}/9${death.hidden ? " ・ 隠し死因を発見！" : ""}</p>
+  <div class="btns"><button class="b g" id="again">もう一回育てる</button><button class="b" id="dx">図鑑を見る</button></div>`,
+      { locked: true }
+    );
+    findElement("#shImg").onclick = () => showShareDialog("death");
+    findElement("#shTxt").onclick = (event) => copyText(deathShareText(), event.currentTarget);
+    findElement("#again").onclick = () => {
+      deleteGame();
+      const ownerName = game.ownerName;
+      const timeMode = game.timeMode;
+      const petName = game.petBaseName || "ぷに";
+      state.game = null;
+      closeDialog();
+      showIntro(1, ownerName, timeMode, petName);
+    };
+    findElement("#dx").onclick = () => showCollection("death", () => showDeathCertificate(diedWhileAway, true));
+  }
+  function startNextGeneration() {
+    const parent = state.game;
+    state.game = createGame({
+      ownerName: parent.ownerName,
+      petName: parent.petBaseName || "ぷに",
+      generation: parent.generation + 1,
+      parentType: parent.mbtiType,
+      timeMode: parent.timeMode
+    });
+    state.game.timeScale = parent.timeScale;
+    applyLetters(parent.mbtiType, 2);
+    addHistory(`親（${parent.mbtiType}）の性格を受け継いだ`, 1, parent.mbtiType);
+    saveGame();
+    closeDialog();
+    forceRedraw({ room: true });
+    renderScreen();
+    notify(`${state.game.petName}が生まれた`, { title: "第" + state.game.generation + "世代" });
+    playSound("achievement");
+    setTimeout(() => say("……パパ？ママ？", 4e3), 400);
+  }
+
+  // src/scripts/ui/dialog.js
+  var dialogOverlay = findElement("#ov");
+  var dialogCard = findElement("#ovc");
+  function openDialog(html, options = {}) {
+    const closeButton = options.locked ? "" : '<button class="x" data-close aria-label="閉じる">×</button>';
+    dialogCard.innerHTML = closeButton + html;
+    dialogCard.dataset.lock = options.locked ? "1" : "";
+    dialogOverlay.hidden = false;
+    ui.dialogOpen = true;
+    ui.dialogPausesTime = !!options.pausesTime;
+    dialogCard.scrollTop = 0;
+    dialogCard.onclick = null;
+  }
+  function closeDialog() {
+    dialogOverlay.hidden = true;
+    ui.dialogOpen = false;
+    ui.dialogPausesTime = false;
+    ui.lastFrameAt = nowMs();
+    const game = state.game;
+    if (game && game.deathCause && !ui.introOpen) {
+      setTimeout(() => {
+        if (!ui.dialogOpen && state.game && state.game.deathCause && !ui.introOpen) {
+          showDeathCertificate(false, true);
+        }
+      }, 60);
+    }
+  }
+  dialogOverlay.addEventListener("click", (event) => {
+    const tappedClose = event.target.closest("[data-close]");
+    const tappedOutside = event.target === dialogOverlay && dialogCard.dataset.lock !== "1";
+    if (tappedClose || tappedOutside) closeDialog();
+  });
+  function notify(text, options = {}) {
+    const notification = findElement("#notif");
+    const trophyIcon = '<svg viewBox="0 0 24 24"><path d="M7 3h10v4a5 5 0 0 1-10 0Z M9 14h6v3H9Z M7 20h10v2H7Z" fill="#1a1033"/></svg>';
+    findElement("#nic").innerHTML = options.kind === "ach" ? trophyIcon : state.game ? petSvg(...currentLook(), { stage: state.game.stage }) : petSvg(BABY_COLOR, null, "flat", { stage: 0 });
+    findElement("#nti").textContent = options.title || "お前のせいでMBTI";
+    findElement("#ntx").textContent = withOwnerName(text);
+    notification.className = "notif show " + (options.kind || "");
+    notification.dataset.ev = options.opensEvent ? "1" : "";
+    clearTimeout(ui.notificationTimer);
+    ui.notificationTimer = setTimeout(() => notification.classList.remove("show"), 3800);
+  }
+  function say(text, ms = 3200) {
+    ui.speechText = withOwnerName(text);
+    ui.speechUntil = nowMs() + ms;
+    ui.drawnBubbleKey = "";
+  }
+  function floatText(text) {
+    const element = document.createElement("div");
+    element.className = "pop";
+    element.textContent = text;
+    element.style.left = 24 + Math.random() * 44 + "%";
+    findElement("#fx").appendChild(element);
+    setTimeout(() => element.remove(), 1500);
+  }
+  function bouncePet() {
+    const pet = findElement("#pet");
+    pet.classList.remove("happy");
+    void pet.offsetWidth;
+    pet.classList.add("happy");
+    setTimeout(() => pet.classList.remove("happy"), 520);
+  }
+  function burstParticles(color) {
+    const screen = findElement("#lcd");
+    for (let i = 0; i < 18; i++) {
+      const particle = document.createElement("i");
+      particle.className = "pt";
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 50 + Math.random() * 110;
+      particle.style.setProperty("--burst-x", Math.cos(angle) * distance + "px");
+      particle.style.setProperty("--burst-y", Math.sin(angle) * distance - 50 + "px");
+      particle.style.background = i % 3 ? color : "#fff";
+      screen.appendChild(particle);
+      setTimeout(() => particle.remove(), 1050);
+    }
+  }
+  function showChoiceSheet(title, options, onChoose) {
+    const buttons = options.map(
+      (option, index) => `<button data-i="${index}">${escapeHtml(option.name)}<small>${escapeHtml(option.note)}</small></button>`
+    ).join("");
+    openDialog(`<h2>${escapeHtml(title)}</h2><div class="opts">${buttons}</div>`, {
+      pausesTime: true
+    });
+    dialogCard.onclick = (event) => {
+      const button = event.target.closest("button[data-i]");
+      if (!button) return;
+      closeDialog();
+      onChoose(+button.dataset.i);
+      renderScreen();
+    };
+  }
+  async function copyText(text, button) {
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (error) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand("copy");
+        textarea.remove();
+      } catch (fallbackError) {
+      }
+    }
+    if (button) {
+      button.textContent = copied ? "コピーした！" : "コピーできなかった…";
+      playSound(copied ? "pop" : "refuse");
+    }
+  }
+
+  // src/scripts/core/engine.js
+  var GENERATION_KANJI = ["", "", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  var STEP_MINUTES = 5;
+  function createGame(options) {
+    const baseName = options.petName || "ぷに";
+    const generationSuffix = options.generation > 1 ? (GENERATION_KANJI[options.generation] || options.generation) + "世" : "";
+    return {
+      version: GAME_VERSION,
+      ownerName: options.ownerName,
+      generation: options.generation || 1,
+      petBaseName: baseName,
+      petName: baseName + generationSuffix,
+      parentType: options.parentType || null,
+      timeMode: options.timeMode || "real",
+      // リアル＝1分で1分、爆速＝1分で168分（約1時間で7日）
+      timeScale: options.timeMode === "fast" ? 168 : 1,
+      clock: BIRTH_TIME,
+      lastFedAt: BIRTH_TIME,
+      lastWateredAt: BIRTH_TIME,
+      lastBathedAt: BIRTH_TIME,
+      lastSleptAt: BIRTH_TIME,
+      recentMeals: [],
+      stress: 0,
+      axisScores: { E: 0, S: 0, T: 0, J: 0 },
+      nextEventAt: BIRTH_TIME + 30,
+      pendingEvent: null,
+      pendingSince: 0,
+      usedEvents: [],
+      stage: 0,
+      mbtiType: null,
+      deathCause: null,
+      savedAt: Date.now(),
+      lastTalkAt: -999,
+      nextIdleLineAt: BIRTH_TIME + 15,
+      tieBreakSeed: Math.random(),
+      ignoredCount: 0,
+      phoneAddiction: 0,
+      spoiledLevel: 0,
+      history: [],
+      stats: { lateNightCare: 0, gachaPulls: 0 },
+      dangerNotified: {},
+      lastStressLogAt: -MINUTES_PER_DAY
+    };
+  }
+  function addHistory(text, severity, letters = "") {
+    const entry = { at: state.game.clock, text, severity, letters };
+    state.game.history.push(entry);
+    if (state.game.history.length > 300) state.game.history.shift();
+    if (ui.awayEvents) ui.awayEvents.push(entry);
+  }
+  function unlockAchievement(id) {
+    const collection = state.collection;
+    if (collection.achievements.includes(id)) return;
+    collection.achievements.push(id);
+    saveCollection();
+    if (!ui.fastForwarding) {
+      notify("実績解除：" + ACHIEVEMENTS[id].title, { kind: "ach", title: "トロフィー獲得" });
+      playSound("achievement");
+      vibrate([30, 40, 30]);
+    }
+  }
+  function startEvent() {
+    const game = state.game;
+    let unused = EVENTS.map((_, index) => index).filter((index) => !game.usedEvents.includes(index));
+    if (!unused.length) {
+      game.usedEvents = [];
+      unused = EVENTS.map((_, index) => index);
+    }
+    game.pendingEvent = randomItem(unused);
+    game.usedEvents.push(game.pendingEvent);
+    game.pendingSince = game.clock;
+  }
+  function updateStress(minutes) {
+    const game = state.game;
+    const hours = minutes / 60;
+    let pressure = 0;
+    if (minutesLeft("food") < 720) pressure++;
+    if (minutesLeft("water") < 720) pressure++;
+    if (minutesLeft("bath") < MINUTES_PER_DAY * 1.5) pressure++;
+    if (minutesLeft("sleep") < MINUTES_PER_DAY) pressure += 1.5;
+    if (game.pendingEvent !== null && game.clock - game.pendingSince > 180) pressure++;
+    game.stress = clamp(game.stress + (pressure ? pressure * 1.3 * hours : -0.6 * hours), 0, 100);
+    if (game.stress > 80 && game.clock - game.lastStressLogAt > MINUTES_PER_DAY) {
+      game.lastStressLogAt = game.clock;
+      addHistory("ストレス80%超えまで追い込んだ", 7);
+    }
+  }
+  function warnIfInDanger() {
+    const game = state.game;
+    for (const need of NEEDS) {
+      if (minutesLeft(need) <= DANGER_MINUTES && !game.dangerNotified[need]) {
+        game.dangerNotified[need] = 1;
+        if (ui.fastForwarding) {
+          const shortMessage = DANGER_MESSAGES[need].split("…")[0] + "…（限界）";
+          ui.awayEvents && ui.awayEvents.push({ at: game.clock, text: shortMessage, severity: 0 });
+        } else {
+          notify(DANGER_MESSAGES[need], { title: game.petName + "（危険）" });
+          playSound("warn");
+          vibrate([80, 60, 80]);
+        }
+      }
+    }
+  }
+  function findDeathCause() {
+    const game = state.game;
+    if (minutesLeft("water") < 0) return "water";
+    if (minutesLeft("food") < 0) return "food";
+    if (minutesLeft("bath") < 0) return "bath";
+    if (minutesLeft("sleep") < 0) return "sleep";
+    if (game.stress >= 100) return "stress";
+    if (game.phoneAddiction >= 8) return "phone";
+    if (game.spoiledLevel >= 8) return "neet";
+    return null;
+  }
+  function expireIgnoredEvent() {
+    const game = state.game;
+    if (game.pendingEvent === null || game.clock - game.pendingSince <= 360) return false;
+    game.pendingEvent = null;
+    game.stress = Math.min(100, game.stress + 10);
+    game.ignoredCount++;
+    game.nextEventAt = game.clock + 120;
+    addHistory("話しかけられたのに6時間既読無視した", 8);
+    if (!ui.fastForwarding) say("……既読無視、ね。");
+    if (game.ignoredCount >= 3) unlockAchievement("ign3");
+    if (game.ignoredCount >= 6) {
+      killPet("ghost");
+      return true;
+    }
+    return false;
+  }
+  function startEventIfDue() {
+    const game = state.game;
+    if (game.pendingEvent !== null || game.clock < game.nextEventAt) return;
+    startEvent();
+    if (ui.fastForwarding) {
+      const question = withOwnerName(EVENTS[game.pendingEvent].question);
+      ui.awayEvents && ui.awayEvents.push({ at: game.clock, text: `話しかけてきた「${question}」`, severity: 0 });
+    } else {
+      notify(`ねえ、${game.ownerName}…`, { opensEvent: true, title: game.petName });
+      playSound("alert");
+      vibrate(40);
+    }
+  }
+  function triggerHappeningIfDue() {
+    const game = state.game;
+    if (game.clock < (game.nextHappeningAt || BIRTH_TIME + 300)) return;
+    game.nextHappeningAt = game.clock + 360 + Math.random() * 480;
+    const pausedByDialog = ui.dialogOpen && ui.dialogPausesTime;
+    if (!ui.fastForwarding && !pausedByDialog && !(nowMs() < ui.sleepAnimationUntil)) {
+      const happening = randomItem(HAPPENINGS);
+      playSound("surprise");
+      say("（" + happening.text + "）", 3800);
+      applyLetters(happening.letters, 1);
+      if (ui.awayEvents) ui.awayEvents.push({ at: game.clock, text: happening.text, severity: 0 });
+    } else if (ui.fastForwarding && ui.awayEvents) {
+      const happening = randomItem(HAPPENINGS);
+      applyLetters(happening.letters, 1);
+      ui.awayEvents.push({ at: game.clock, text: happening.text, severity: 0 });
+    }
+  }
+  function simulateStep(minutes) {
+    const game = state.game;
+    game.clock += minutes;
+    game.phoneAddiction = Math.max(0, game.phoneAddiction - minutes / 480);
+    game.spoiledLevel = Math.max(0, game.spoiledLevel - minutes / 480);
+    updateStress(minutes);
+    warnIfInDanger();
+    const deathCause = findDeathCause();
+    if (deathCause) return killPet(deathCause);
+    if (expireIgnoredEvent()) return;
+    startEventIfDue();
+    const age = game.clock - BIRTH_TIME;
+    if (game.stage === 0 && age >= 2 * MINUTES_PER_DAY) {
+      game.stage = 1;
+      addHistory("思春期に突入した", 0);
+      if (!ui.fastForwarding) {
+        say("……なんか、自分が見えてきた");
+        floatText("思春期");
+        playSound("achievement");
+      }
+    }
+    if (game.stage < 2 && age >= EVOLUTION_AGE) {
+      evolveNow();
+      return;
+    }
+    triggerHappeningIfDue();
+    if (game.clock >= game.nextIdleLineAt) {
+      game.nextIdleLineAt = game.clock + 80 + Math.random() * 120;
+      if (!ui.fastForwarding) say(idleLine());
+    }
+  }
+  function advanceTime(minutes) {
+    if (!state.game || state.game.deathCause) return;
+    ui.stopAdvancing = false;
+    let remaining = minutes;
+    while (remaining > 0 && !state.game.deathCause && !ui.stopAdvancing) {
+      const step = Math.min(remaining, STEP_MINUTES);
+      remaining -= step;
+      simulateStep(step);
+      if (ui.dialogOpen && ui.dialogPausesTime && !ui.fastForwarding) break;
+    }
+  }
+  function killPet(cause) {
+    const game = state.game;
+    const collection = state.collection;
+    if (game.deathCause) return;
+    game.deathCause = cause;
+    game.pendingEvent = null;
+    if (!collection.discoveredDeaths.includes(cause)) collection.discoveredDeaths.push(cause);
+    unlockAchievement("death1");
+    if (DEATHS[cause].hidden) unlockAchievement("hidden");
+    if (collection.discoveredDeaths.length >= 9) unlockAchievement("deathall");
+    saveCollection();
+    saveGame();
+    if (!ui.fastForwarding) playDeathEffect();
+  }
+  function evolveNow() {
+    const game = state.game;
+    const collection = state.collection;
+    game.stage = 2;
+    game.mbtiType = mbtiCode();
+    if (!collection.discoveredTypes.includes(game.mbtiType)) {
+      collection.discoveredTypes.push(game.mbtiType);
+    }
+    saveCollection();
+    unlockAchievement("evo1");
+    [4, 8, 16].forEach((count) => {
+      if (collection.discoveredTypes.length >= count) unlockAchievement("dex" + count);
+    });
+    if (game.generation > 1) unlockAchievement("gen2");
+    addHistory(`${game.mbtiType}に進化した`, 0);
+    saveGame();
+    ui.stopAdvancing = true;
+    if (ui.fastForwarding) ui.evolutionPending = true;
+    else playEvolution();
+  }
+  function idleLine() {
+    const game = state.game;
+    if (minutesLeft("water") < 300) return "のど、カラカラ…スルメになりそう";
+    if (minutesLeft("food") < 300) return "おなかすいた…{n}、わすれてない？";
+    if (minutesLeft("bath") < MINUTES_PER_DAY) return "なんか…自分くさい";
+    if (minutesLeft("sleep") < MINUTES_PER_DAY * 0.6) return "ねむ…いしきが…";
+    if (game.stress > 60) return "むり。メンタル限界。";
+    if (game.phoneAddiction >= 5) return "通知…通知きてない…？";
+    if (game.spoiledLevel >= 5) return "もう…なにもしたくない…養って";
+    if (game.stage === 2) return randomItem(TYPES[game.mbtiType].lines);
+    if (periodOf(game.clock) === "late" && Math.random() < 0.4) return randomItem(LATE_NIGHT_LINES);
+    if (game.stage === 1) return randomItem(TEEN_LINES[dominantLetter()]);
+    return randomItem(BABY_LINES);
+  }
+  function reactionLine(own) {
+    const game = state.game;
+    if (game.stage === 2 && Math.random() < 0.55) return randomItem(TYPES[game.mbtiType].lines);
+    if (periodOf(game.clock) === "late" && Math.random() < 0.45) return randomItem(LATE_NIGHT_LINES);
+    if (game.stage === 0) {
+      return Math.random() < 0.5 ? randomItem(["……", "もぐ…", "（無）", "……すき？"]) : own;
+    }
+    return Math.random() < 0.5 ? own : randomItem(REACTION_LINES[dominantLetter()]);
+  }
+  function applyTimeOfDayBonus() {
+    const game = state.game;
+    const hour = hourOf(game.clock);
+    if (periodOf(game.clock) === "late") {
+      applyLetters("P", 1);
+      game.stats.lateNightCare++;
+      if (game.stats.lateNightCare >= 5) unlockAchievement("night5");
+      return "late";
+    }
+    if (hour >= 5 && hour < 8) {
+      applyLetters("J", 1);
+      return "early";
+    }
+    return "";
+  }
+  function markCared(need) {
+    const game = state.game;
+    if (minutesLeft(need) < 30) unlockAchievement("clutch");
+    game[LAST_CARE_FIELD[need]] = game.clock;
+    game.dangerNotified[need] = 0;
+  }
+  function warnHiddenRisks() {
+    const game = state.game;
+    if (game.phoneAddiction >= 5) say("通知…通知きてない…？");
+    else if (game.spoiledLevel >= 5) say("もう…なにもしたくない…養って");
+  }
+
+  // src/scripts/data/choices.js
+  var FOODS = [
+    {
+      name: "いつもの定食",
+      note: "毎日同じ時間に同じもの",
+      letters: "SJ",
+      reaction: "安定の味。これでいい"
+    },
+    {
+      name: "謎の新作スイーツ",
+      note: "見たことない色してる",
+      letters: "NP",
+      reaction: "舌が未来に行った",
+      sweet: true
+    },
+    {
+      name: "みんなでたこパ",
+      note: "具は各自持ち寄り",
+      letters: "EF",
+      reaction: "わいわい最高〜"
+    },
+    {
+      name: "プロテインと鶏むね",
+      note: "効率こそ正義",
+      letters: "TJ",
+      reaction: "タンパク質、充填完了"
+    },
+    {
+      name: "深夜のラーメン",
+      note: "背脂マシマシ",
+      letters: "P",
+      reaction: "罪の味がする",
+      lateNightSpecial: true
+    },
+    {
+      name: "映えパンケーキ",
+      note: "食べる前に30枚撮る",
+      letters: "ES",
+      reaction: "まだ食べないで、撮るから",
+      sweet: true,
+      phoneAddiction: 1
+    },
+    {
+      name: "おばあちゃんの煮物",
+      note: "実家の安心感",
+      letters: "SF",
+      reaction: "なんか泣きそう"
+    },
+    {
+      name: "コンビニ新作ぜんぶ買い",
+      note: "迷ったら全部",
+      letters: "NP",
+      reaction: "財布は軽い。心も軽い",
+      sweet: true
+    }
+  ];
+  var OUTINGS = [
+    {
+      name: "クラブでオール",
+      note: "睡眠は犠牲になった",
+      letters: "EP",
+      stressRelief: 18,
+      reaction: "耳がキーンってしてる",
+      sleepCost: 300
+    },
+    {
+      name: "ひとりで美術館",
+      note: "静かに感性を磨く",
+      letters: "IN",
+      stressRelief: 12,
+      reaction: "あの絵、わたしだった"
+    },
+    {
+      name: "みんなでBBQ",
+      note: "肉と陽キャ",
+      letters: "ESF",
+      stressRelief: 14,
+      reaction: "炭のにおいが青春"
+    },
+    {
+      name: "ディベート大会",
+      note: "相手を論破しにいく",
+      letters: "ET",
+      stressRelief: 8,
+      reaction: "3人泣かせた"
+    },
+    {
+      name: "推しのライブ遠征",
+      note: "夜行バスで6時間",
+      letters: "EFP",
+      stressRelief: 20,
+      reaction: "推しと目が合った（気がする）",
+      sleepCost: 180
+    },
+    {
+      name: "図書館で自習",
+      note: "計画どおりに3時間",
+      letters: "IJS",
+      stressRelief: 6,
+      reaction: "予定どおり。完璧"
+    },
+    {
+      name: "アニメの聖地巡礼",
+      note: "あのシーンの電柱に会いに",
+      letters: "INF",
+      stressRelief: 12,
+      reaction: "この電柱…本物だ…"
+    }
+  ];
+  var HOBBIES = [
+    {
+      name: "論文を読みあさる",
+      note: "知識こそ快楽",
+      letters: "INT",
+      stressRelief: 8,
+      reaction: "世界の解像度が上がった"
+    },
+    {
+      name: "推しの絵を描く",
+      note: "尊さを形に",
+      letters: "NF",
+      stressRelief: 12,
+      reaction: "描けた。尊い"
+    },
+    {
+      name: "計画表どおり筋トレ",
+      note: "1分たりとも狂わせない",
+      letters: "SJT",
+      stressRelief: 8,
+      reaction: "筋肉は裏切らない"
+    },
+    {
+      name: "ガチャを回す",
+      note: "爆死もまた人生",
+      letters: "P",
+      stressRelief: 14,
+      reaction: "",
+      phoneAddiction: 1,
+      isGacha: true
+    },
+    {
+      name: "ストーリー更新",
+      note: "今日も存在証明",
+      letters: "E",
+      stressRelief: 6,
+      reaction: "いいね来た？来た？",
+      phoneAddiction: 1.5
+    },
+    {
+      name: "エゴサーチ",
+      note: "自分の評判をチェック",
+      letters: "IF",
+      stressRelief: -4,
+      reaction: "見なきゃよかった",
+      phoneAddiction: 1.5
+    },
+    {
+      name: "家計簿アプリ",
+      note: "1円単位で管理",
+      letters: "SJ",
+      stressRelief: 6,
+      reaction: "今月+12円。勝ち"
+    },
+    {
+      name: "作曲（DTM）",
+      note: "深夜に神曲が降ってくる",
+      letters: "NP",
+      stressRelief: 12,
+      reaction: "これ、バズる気がする"
+    }
+  ];
+
+  // src/scripts/ui/actions.js
+  function hoursSince(time) {
+    return Math.round((state.game.clock - time) / 60);
+  }
+  function giveWater() {
+    const hours = hoursSince(state.game.lastWateredAt);
+    if (hours >= 18) addHistory(`おみずを${hours}時間あげなかった`, hours / 2.2);
+    markCared("water");
+    playSound("drink");
+    vibrate(15);
+    bouncePet();
+    say(randomItem(["ごくごく…生き返った", "水うま", "スルメ回避", "うるおい100%"]));
+    floatText("潤った");
+  }
+  function giveBath() {
+    const hours = hoursSince(state.game.lastBathedAt);
+    if (hours >= 48) addHistory(`おふろを${hours}時間放置された`, hours / 6);
+    markCared("bath");
+    playSound("bath");
+    vibrate(15);
+    bouncePet();
+    say(randomItem(["ぷはぁ〜", "カビ、さらば", "つるつる", "いいにおいになった"]));
+    floatText("清潔");
+  }
+  function putToSleep() {
+    const game = state.game;
+    if (game.clock - game.lastSleptAt < 240) {
+      game.stress = Math.min(100, game.stress + 5);
+      addHistory("眠くないのに無理やり寝かせようとした", 3);
+      playSound("refuse");
+      say("ねむくない。むりやり寝かすな");
+      return;
+    }
+    const hour = hourOf(game.clock);
+    markCared("sleep");
+    ui.sleepAnimationUntil = nowMs() + 2600;
+    if (hour >= 21 || hour < 2) applyLetters("J", 1);
+    else if (hour >= 4 && hour < 18) {
+      applyLetters("P", 1);
+      addHistory("昼夜逆転の生活をさせた", 2, "P");
+    }
+    playSound("sleep");
+    say("Zzz…");
+  }
+  function feed(food) {
+    const game = state.game;
+    const hours = hoursSince(game.lastFedAt);
+    game.recentMeals = game.recentMeals.filter((mealTime) => game.clock - mealTime < 120);
+    game.recentMeals.push(game.clock);
+    if (hours >= 18) addHistory(`ごはんを${hours}時間も放置した`, hours / 2.2);
+    markCared("food");
+    applyLetters(food.letters);
+    if (applyTimeOfDayBonus() === "late") {
+      addHistory(`深夜に${food.name}を食べさせた`, food.lateNightSpecial ? 7 : 5, "P");
+    }
+    if (food.sweet) game.spoiledLevel += 1.6;
+    if (food.phoneAddiction) game.phoneAddiction += 1.2;
+    if (game.recentMeals.length >= 3) {
+      addHistory("2時間に3回ごはんを詰め込んだ", 10);
+      return killPet("burst");
+    }
+    if (game.recentMeals.length === 2) {
+      addHistory("2時間に2回ごはんを詰め込んだ", 4);
+      bouncePet();
+      playSound("warn");
+      vibrate([60, 40, 60]);
+      say("もう…おなか…はちきれ…");
+      return;
+    }
+    playSound("eat");
+    vibrate(20);
+    bouncePet();
+    say(reactionLine(food.reaction));
+    warnHiddenRisks();
+  }
+  function goOut(outing) {
+    const game = state.game;
+    applyLetters(outing.letters);
+    game.stress = clamp(game.stress - outing.stressRelief, 0, 100);
+    if (game.stress < 15) game.spoiledLevel += 1.2;
+    if (outing.sleepCost) game.lastSleptAt -= outing.sleepCost;
+    if (applyTimeOfDayBonus() === "late") addHistory(`深夜に${outing.name}へ連れ出した`, 5, "P");
+    playSound("boing");
+    vibrate(15);
+    bouncePet();
+    say(reactionLine(outing.reaction));
+    warnHiddenRisks();
+  }
+  function doHobby(hobby) {
+    const game = state.game;
+    applyLetters(hobby.letters);
+    game.stress = clamp(game.stress - hobby.stressRelief, 0, 100);
+    if (game.stress < 15) game.spoiledLevel += 1.2;
+    if (hobby.phoneAddiction) game.phoneAddiction += hobby.phoneAddiction;
+    const isLateNight = applyTimeOfDayBonus() === "late";
+    if (hobby.isGacha) {
+      game.stats.gachaPulls++;
+      if (game.stats.gachaPulls >= 10) unlockAchievement("gacha10");
+      if (isLateNight) {
+        addHistory(`深夜${hourOf(game.clock)}時にガチャを引かされた`, 7, "P");
+      } else if (game.stats.gachaPulls >= 5) {
+        addHistory(
+          `ガチャを${game.stats.gachaPulls}回も引かされた`,
+          game.stats.gachaPulls * 0.7,
+          "P"
+        );
+      }
+      playSound("select");
+      bouncePet();
+      if (Math.random() < 0.25) say("SSR出た！！！");
+      else say(randomItem(["爆死した。", "天井まであと200", "すり抜けた…"]));
+      warnHiddenRisks();
+      return;
+    }
+    if (isLateNight && hobby.phoneAddiction) addHistory(`深夜に${hobby.name}させた`, 5, "P");
+    playSound("select");
+    vibrate(15);
+    bouncePet();
+    say(reactionLine(hobby.reaction));
+    warnHiddenRisks();
+  }
+  function talk() {
+    const game = state.game;
+    if (game.pendingEvent !== null) return openTalkEvent();
+    if (game.clock - game.lastTalkAt < 60) {
+      playSound("refuse");
+      say("さっき話したじゃん");
+      return;
+    }
+    startEvent();
+    openTalkEvent();
+  }
+  function performAction(action) {
+    const game = state.game;
+    if (!game || game.deathCause || ui.dialogOpen) return;
+    if (action === "water") return giveWater();
+    if (action === "bath") return giveBath();
+    if (action === "sleep") return putToSleep();
+    if (action === "food") {
+      return showChoiceSheet("なに食べさせる？", FOODS, (index) => feed(FOODS[index]));
+    }
+    if (action === "go") {
+      return showChoiceSheet("どこ行く？", OUTINGS, (index) => goOut(OUTINGS[index]));
+    }
+    if (action === "hobby") {
+      return showChoiceSheet("しゅみの時間", HOBBIES, (index) => doHobby(HOBBIES[index]));
+    }
+    if (action === "talk") talk();
+  }
+  function openTalkEvent() {
+    const game = state.game;
+    if (!game || game.pendingEvent === null || game.deathCause) return;
+    const event = EVENTS[game.pendingEvent];
+    const [color, accessory, face] = currentLook();
+    playSound("voice");
+    const choices = event.choices.map((choice, index) => `<button data-i="${index}">${escapeHtml(choice.label)}</button>`).join("");
+    openDialog(
+      `<div class="who">${petSvg(color, accessory, face, { stage: game.stage })}<div class="q">${escapeHtml(withOwnerName(event.question))}</div></div><div class="opts ${event.choices.length > 2 ? "" : "one"}">${choices}</div><p class="small">あとで答えるなら×で閉じてOK。6時間放置すると既読無視あつかい。</p>`,
+      { pausesTime: true }
+    );
+    dialogCard.onclick = (clickEvent) => {
+      const button = clickEvent.target.closest("button[data-i]");
+      if (!button) return;
+      const choice = event.choices[+button.dataset.i];
+      const waited = game.clock - game.pendingSince;
+      closeDialog();
+      if (waited >= 120) {
+        addHistory(
+          `話しかけられたのに${Math.round(waited / 60)}時間既読無視した`,
+          Math.round(waited / 60) + 1
+        );
+      }
+      applyLetters(choice.letters, 2);
+      addHistory(`「${choice.label}」と教えこんだ`, 1, choice.letters);
+      game.pendingEvent = null;
+      game.ignoredCount = 0;
+      game.lastTalkAt = game.clock;
+      game.nextEventAt = game.clock + 150 + Math.random() * 180;
+      game.stress = Math.max(0, game.stress - 6);
+      applyTimeOfDayBonus();
+      playSound("select");
+      vibrate(15);
+      bouncePet();
+      const replies = [
+        "……そっか。おぼえた",
+        "へぇ〜{n}ってそういう感じなんだ",
+        "それ採用",
+        "メモった"
+      ];
+      say(reactionLine(randomItem(replies)));
+      renderScreen();
+    };
+  }
+
+  // src/scripts/screens/away.js
+  var NEED_LABELS = { food: "ごはん", water: "おみず", bath: "おふろ", sleep: "すいみん" };
+  function showAwayReport(realMs, gameMinutes, events) {
+    const lonely = gameMinutes > MINUTES_PER_DAY / 2 || NEEDS.some((need) => minutesLeft(need) < NEED_LIMITS[need] * 0.3);
+    const [color, accessory, face] = currentLook();
+    const needChips = NEEDS.map((need) => {
+      const left = minutesLeft(need);
+      return `<span class="${left <= DANGER_MINUTES ? "r" : ""}">${NEED_LABELS[need]} あと${formatDuration(left)}</span>`;
+    }).join("");
+    const recentEvents = events.filter((event) => event.text).slice(-6);
+    const eventList = recentEvents.length ? recentEvents.map(
+      (event) => `<li><b>${escapeHtml(describeMoment(event.at))}</b>${escapeHtml(event.text)}</li>`
+    ).join("") : "<li>とくに何もなかった。ずっと待ってた。</li>";
+    const greeting = withOwnerName(randomItem(lonely ? AWAY_SAD_LINES : AWAY_OK_LINES));
+    openDialog(
+      `<h2>留守中の出来事</h2><p class="small">リアルで${formatDuration(realMs / 6e4)}、ゲーム内で${formatDuration(gameMinutes)}たちました</p><div class="awp"><div class="bubble">${escapeHtml(greeting)}</div>${petSvg(color, accessory, lonely ? "sad" : face, { stage: state.game.stage })}</div><ul class="tl">${eventList}</ul><div class="dzc">${needChips}</div><div class="btns"><button class="b p" data-close>ごめん、お世話する</button></div>`,
+      { pausesTime: true }
+    );
+    playSound(lonely ? "warn" : "voice");
+  }
+
+  // src/scripts/screens/settings.js
+  function isSkinLocked(skin) {
+    return skin.unlockAt && state.collection.discoveredTypes.length < skin.unlockAt;
+  }
+  function showSettings() {
+    const collection = state.collection;
+    const game = state.game;
+    const skinButtons = Object.keys(SKINS).map((key) => {
+      const skin = SKINS[key];
+      const locked = isSkinLocked(skin);
+      return `<button data-skin="${key}" class="${collection.shellSkin === key ? "on" : ""}" ${locked ? "disabled" : ""}><i class="sw" style="background:${skin.swatch}"></i><span>${skin.label}${locked ? "<small>図鑑8種で解放</small>" : ""}</span></button>`;
+    }).join("");
+    const timeModeSection = game && !game.deathCause ? `<h3>時間の流れ</h3><div class="tg"><button data-mode="real" class="${game.timeMode === "real" ? "on" : ""}">リアル<small>7日間ガチ育成</small></button><button data-mode="fast" class="${game.timeMode === "fast" ? "on" : ""}">爆速<small>約1時間で7日</small></button></div>` : "";
+    openDialog(`<h2>設定</h2><h3>シェルを着せ替え</h3><div class="skins">${skinButtons}</div>
+  <h3>サウンドと振動</h3><div class="tg"><button id="sMute" class="${collection.muted ? "" : "on"}">効果音 ${collection.muted ? "OFF" : "ON"}</button><button id="sVib" class="${collection.vibration ? "on" : ""}">バイブ ${collection.vibration ? "ON" : "OFF"}</button></div>
+  ${timeModeSection}
+  <h3>ホーム画面に追加</h3><p class="small">ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で起動できます。</p>
+  <claude-share style="display:block;margin-top:14px"></claude-share><h3>タイトル</h3><div class="btns"><button class="b g" id="toTitle">タイトルにもどる</button></div><h3>データ</h3><div class="btns"><button class="b dz" id="wipe">すべてのデータを消す</button></div>`);
+    dialogCard.onclick = (event) => {
+      const skinButton = event.target.closest("[data-skin]");
+      if (skinButton && !skinButton.disabled) {
+        collection.shellSkin = skinButton.dataset.skin;
+        saveCollection();
+        applySkin();
+        playSound("select");
+        dialogCard.querySelectorAll("[data-skin]").forEach((button) => button.classList.toggle("on", button === skinButton));
+        return;
+      }
+      const modeButton = event.target.closest("[data-mode]");
+      if (modeButton && state.game) {
+        state.game.timeMode = modeButton.dataset.mode;
+        state.game.timeScale = state.game.timeMode === "fast" ? 168 : 1;
+        saveGame();
+        dialogCard.querySelectorAll("[data-mode]").forEach((button) => button.classList.toggle("on", button === modeButton));
+        playSound("select");
+        return;
+      }
+      const target = event.target;
+      if (target.id === "sMute") {
+        collection.muted = !collection.muted;
+        saveCollection();
+        updateSoundButton();
+        target.textContent = "効果音 " + (collection.muted ? "OFF" : "ON");
+        target.classList.toggle("on", !collection.muted);
+      }
+      if (target.id === "sVib") {
+        collection.vibration = !collection.vibration;
+        saveCollection();
+        vibrate(30);
+        target.textContent = "バイブ " + (collection.vibration ? "ON" : "OFF");
+        target.classList.toggle("on", collection.vibration);
+      }
+      if (target.id === "toTitle") {
+        closeDialog();
+        saveGame();
+        showIntro(0);
+        return;
+      }
+      if (target.id === "wipe") {
+        if (target.dataset.sure) {
+          deleteEverything();
+          location.reload();
+        } else {
+          target.dataset.sure = 1;
+          target.textContent = "ほんとに消す？もう一回タップ";
+        }
+      }
+    };
+  }
+  function careForEverything() {
+    const game = state.game;
+    NEEDS.forEach((need) => {
+      game[LAST_CARE_FIELD[need]] = game.clock;
+      game.dangerNotified[need] = 0;
+    });
+    game.lastSleptAt = game.clock - 300;
+  }
+  function jumpToEvolution() {
+    const game = state.game;
+    ui.fastForwarding = true;
+    while (game.stage < 2 && !game.deathCause) {
+      careForEverything();
+      game.recentMeals = [];
+      game.stress = 0;
+      game.phoneAddiction = 0;
+      game.spoiledLevel = 0;
+      if (game.pendingEvent !== null) {
+        const choice = randomItem(EVENTS[game.pendingEvent].choices);
+        applyLetters(choice.letters, 2);
+        addHistory(`「${choice.label}」と教えこんだ`, 1, choice.letters);
+        game.pendingEvent = null;
+        game.nextEventAt = game.clock + 200;
+      }
+      advanceTime(Math.min(360, BIRTH_TIME + EVOLUTION_AGE - game.clock));
+    }
+    ui.fastForwarding = false;
+    if (ui.evolutionPending) {
+      ui.evolutionPending = false;
+      playEvolution();
+    }
+  }
+  var SPEED_OPTIONS = [
+    [0, "停止"],
+    [1, "リアル"],
+    [60, "×60"],
+    [168, "×168"],
+    [600, "×600"],
+    [3600, "×3600"]
+  ];
+  function showDeveloperPanel() {
+    const speedButtons = SPEED_OPTIONS.map(
+      ([scale, label]) => `<button data-sp="${scale}" class="${state.game && state.game.timeScale === scale ? "on" : ""}">${label}</button>`
+    ).join("");
+    const deathButtons = Object.keys(DEATHS).map(
+      (cause) => `<button data-die="${cause}">${escapeHtml(DEATHS[cause].title.slice(0, 9))}</button>`
+    ).join("");
+    openDialog(`<h2>開発者モード</h2><p class="small">ロゴを7回連続タップで表示／非表示</p>
+  <h3>時間の速さ</h3><div class="tg wrap">${speedButtons}</div>
+  <h3>時間ジャンプ</h3><div class="tg wrap"><button data-j="60">+1時間</button><button data-j="360">+6時間</button><button data-j="1440">+1日</button><button data-j="evo">7日目へ<small>自動お世話</small></button></div>
+  <h3>状態</h3><div class="tg wrap"><button id="dHeal">全回復</button><button id="dEv">会話イベント</button><button id="dSt">ストレス+30</button></div>
+  <h3>死因テスト</h3><div class="tg wrap">${deathButtons}</div>
+  <h3>その他</h3><div class="tg wrap"><button id="dAll">図鑑を全解放</button><button id="dOff">開発者モードを閉じる</button></div>`);
+    dialogCard.onclick = (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const game = state.game;
+      if (button.dataset.sp !== void 0 && game) {
+        game.timeScale = +button.dataset.sp;
+        saveGame();
+        dialogCard.querySelectorAll("[data-sp]").forEach((other) => other.classList.toggle("on", other === button));
+        return;
+      }
+      const unlockAllTypes = () => {
+        state.collection.discoveredTypes = Object.keys(TYPES);
+        saveCollection();
+        button.textContent = "解放した";
+      };
+      const turnOffDeveloperMode = () => {
+        state.collection.developerMode = false;
+        saveCollection();
+        updateDeveloperButton();
+        closeDialog();
+      };
+      if (!game || game.deathCause) {
+        if (button.id === "dAll") unlockAllTypes();
+        if (button.id === "dOff") turnOffDeveloperMode();
+        return;
+      }
+      if (button.dataset.j) {
+        closeDialog();
+        if (button.dataset.j === "evo") jumpToEvolution();
+        else advanceTime(+button.dataset.j);
+        saveGame();
+        renderScreen();
+        return;
+      }
+      if (button.id === "dHeal") {
+        careForEverything();
+        game.stress = 0;
+        game.phoneAddiction = 0;
+        game.spoiledLevel = 0;
+        game.recentMeals = [];
+        button.textContent = "回復した";
+      }
+      if (button.id === "dEv") {
+        closeDialog();
+        if (game.pendingEvent === null) startEvent();
+        openTalkEvent();
+      }
+      if (button.id === "dSt") {
+        game.stress = Math.min(99, game.stress + 30);
+        button.textContent = "ストレス" + Math.round(game.stress) + "%";
+      }
+      if (button.dataset.die) {
+        closeDialog();
+        killPet(button.dataset.die);
+      }
+      if (button.id === "dAll") unlockAllTypes();
+      if (button.id === "dOff") turnOffDeveloperMode();
+      renderScreen();
+    };
+  }
+
+  // src/scripts/main.js
+  var RENDER_INTERVAL = 140;
+  var SAVE_INTERVAL = 2e3;
+  var MAX_FRAME_MS = 5e3;
+  function isTimePaused() {
+    return ui.introOpen || ui.dialogOpen && ui.dialogPausesTime;
+  }
+  function catchUp(realMs, showReport) {
+    const game = state.game;
+    if (!game || game.deathCause) return;
+    const gameMinutes = realMs / 6e4 * game.timeScale;
+    if (gameMinutes < 1) return;
+    ui.fastForwarding = true;
+    ui.awayEvents = [];
+    advanceTime(gameMinutes);
+    const events = ui.awayEvents;
+    ui.awayEvents = null;
+    ui.fastForwarding = false;
+    saveGame();
+    forceRedraw();
+    renderScreen();
+    if (state.game.deathCause) return showDeathCertificate(true);
+    if (ui.evolutionPending) {
+      ui.evolutionPending = false;
+      return playEvolution();
+    }
+    if (showReport && gameMinutes >= 30 && realMs > 6e4)
+      showAwayReport(realMs, gameMinutes, events);
+  }
+  function onFrame(timestamp) {
+    const elapsed = Math.min(timestamp - ui.lastFrameAt, MAX_FRAME_MS);
+    ui.lastFrameAt = timestamp;
+    const game = state.game;
+    if (game && !game.deathCause && !isTimePaused() && game.timeScale > 0) {
+      advanceTime(elapsed / 1e3 * game.timeScale / 60);
+    }
+    if (timestamp - ui.lastRenderAt > RENDER_INTERVAL) {
+      ui.lastRenderAt = timestamp;
+      renderScreen();
+    }
+    if (timestamp - ui.lastSaveAt > SAVE_INTERVAL) {
+      ui.lastSaveAt = timestamp;
+      saveGame();
+    }
+    requestAnimationFrame(onFrame);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      ui.hiddenAt = Date.now();
+      saveGame();
+    } else if (ui.hiddenAt) {
+      const awayMs = Date.now() - ui.hiddenAt;
+      ui.hiddenAt = 0;
+      ui.lastFrameAt = nowMs();
+      if (state.game && !state.game.deathCause && !isTimePaused()) {
+        catchUp(awayMs, awayMs > 5 * 6e4);
+      }
+    }
+  });
+  window.addEventListener("pagehide", saveGame);
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      unlockAudio();
+      if (event.target.closest("button,a")) {
+        playSound("tap");
+        vibrate(6);
+      }
+    },
+    { passive: true }
+  );
+  document.querySelectorAll("[data-a]").forEach(
+    (button) => button.addEventListener("click", () => {
+      performAction(button.dataset.a);
+      renderScreen();
+    })
+  );
+  findElement("#bub").onclick = () => {
+    if (state.game && state.game.pendingEvent !== null && !ui.dialogOpen) openTalkEvent();
+  };
+  findElement("#notif").onclick = () => {
+    const notification = findElement("#notif");
+    notification.classList.remove("show");
+    if (notification.dataset.ev && state.game && state.game.pendingEvent !== null && !ui.dialogOpen) {
+      openTalkEvent();
+    }
+  };
+  function spawnClones() {
+    const [color, accessory, face] = currentLook();
+    [-1, 1].forEach((direction) => {
+      const clone = document.createElement("div");
+      clone.className = "clone";
+      clone.style.setProperty("--clone-offset", direction * 55 + "%");
+      clone.innerHTML = petSvg(color, accessory, face, { stage: state.game.stage });
+      findElement("#lcd").appendChild(clone);
+      setTimeout(() => clone.remove(), 2650);
+    });
+  }
+  var petTapCount = 0;
+  var lastPetTapAt = 0;
+  findElement("#pet").addEventListener("click", () => {
+    const game = state.game;
+    if (!game || game.deathCause || ui.dialogOpen || ui.introOpen) return;
+    unlockAudio();
+    if (game.pendingEvent !== null) return openTalkEvent();
+    const now = nowMs();
+    petTapCount = now - lastPetTapAt < 1400 ? petTapCount + 1 : 1;
+    lastPetTapAt = now;
+    playSound("boing");
+    bouncePet();
+    if (now < ui.sleepAnimationUntil) {
+      say("……zzz（起こすな）");
+      return;
+    }
+    if (petTapCount === 5) say("なに？");
+    else if (petTapCount === 10) {
+      say("うざ。");
+      game.stress = Math.min(100, game.stress + 3);
+    } else if (petTapCount === 16) say("通報するぞ");
+    else if (petTapCount === 24) say("……増えてやる");
+    else if (petTapCount === 30) {
+      petTapCount = 0;
+      game.stress = Math.min(100, game.stress + 8);
+      playSound("surprise");
+      spawnClones();
+      setTimeout(() => say("増えた（気のせい）"), 1200);
+    } else if (petTapCount < 5) say(idleLine());
+  });
+  findElement("#bDex").onclick = () => {
+    if (!ui.introOpen) showCollection();
+  };
+  findElement("#bSet").onclick = () => {
+    if (!ui.introOpen) showSettings();
+  };
+  findElement("#bDev").onclick = () => showDeveloperPanel();
+  findElement("#bSnd").onclick = () => {
+    state.collection.muted = !state.collection.muted;
+    saveCollection();
+    updateSoundButton();
+    unlockAudio();
+    playSound("select");
+  };
+  var logoTapTimes = [];
+  findElement("#logo").onclick = () => {
+    const now = Date.now();
+    logoTapTimes = logoTapTimes.filter((time) => now - time < 2500);
+    logoTapTimes.push(now);
+    if (logoTapTimes.length >= 7) {
+      logoTapTimes = [];
+      state.collection.developerMode = !state.collection.developerMode;
+      saveCollection();
+      updateDeveloperButton();
+      notify(state.collection.developerMode ? "開発者モード ON" : "開発者モード OFF", {
+        title: "DEV"
+      });
+      playSound("achievement");
+    }
+  };
+  var ALL_TYPE_CODES = Object.keys(TYPES);
+  var rotatingIndex = 0;
+  setInterval(() => {
+    const game = state.game;
+    findElement("#rot").textContent = game && game.stage === 2 ? game.mbtiType : ALL_TYPE_CODES[rotatingIndex++ % 16];
+  }, 650);
+  applySkin();
+  updateSoundButton();
+  updateDeveloperButton();
+  if (state.game) {
+    const awayMs = Date.now() - state.game.savedAt;
+    renderScreen();
+    if (state.game.deathCause) showDeathCertificate(false, true);
+    else catchUp(awayMs, true);
+  } else {
+    renderScreen();
+    showIntro(0);
+  }
+  requestAnimationFrame(onFrame);
+  try {
+    if ("serviceWorker" in navigator && window.top === window.self && location.protocol === "https:") {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+      });
+    }
+  } catch (error) {
+  }
+})();
+</script>
+  </body>
+</html>
